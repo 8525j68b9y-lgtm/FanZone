@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#2d7a4f">
+    <title>FanZone</title>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="stylesheet" href="/style.css">
+</head>
+
+<body>
+    <header>
+        <h1>⚽ FanZone</h1>
+        <div id="auth-box"></div>
+    </header>
+
+    <nav>
+        <button data-tab="matches" class="active">Матчи</button>
+        <button data-tab="feed" id="feed-tab-btn">👥 Лента</button>
+        <button data-tab="notifications" id="notif-tab-btn">🔔 Уведомления <span id="notif-badge"
+                class="notif-badge hidden">0</span></button>
+        <button data-tab="communities">Сообщества</button>
+        <button data-tab="leaderboard">Рейтинг</button>
+        <button data-tab="profile">Профиль</button>
+        <button data-tab="admin" id="admin-tab-btn" class="hidden">🛡 Модерация</button>
+    </nav>
+
+    <main>
+        <section id="tab-matches">
+            <div class="layout">
+                <div class="match-list-col">
+                    <div class="match-filters">
+                        <button id="filter-top" class="filter-btn active">Топ-лиги</button>
+                        <button id="filter-all" class="filter-btn">Все матчи</button>
+                        <button id="filter-club" class="filter-btn hidden">⭐ Мой клуб</button>
+                    </div>
+                    <div id="match-list"></div>
+                </div>
+
+                <div id="match-detail">
+                    <div id="detail-header">
+                        <div class="detail-empty">
+                            <div class="detail-empty-icon">⚽</div>
+                            <div>Выберите матч слева — откроется чат, прогнозы и голосование за лучшего игрока.</div>
+                        </div>
+                    </div>
+                    <div id="sub-tabs" class="hidden">
+                        <button data-sub="chat" class="active">Чат</button>
+                        <button data-sub="predict">Прогноз</button>
+                        <button data-sub="vote">Лучший игрок</button>
+                        <button data-sub="stats">Статистика</button>
+                    </div>
+                    <div id="sub-chat" class="sub-pane hidden">
+                        <div id="chat-messages"></div>
+                        <div id="chat-input">
+                            <input id="msg-input" placeholder="Сообщение...">
+                            <button id="msg-send">Отправить</button>
+                        </div>
+                    </div>
+                    <div id="sub-predict" class="sub-pane hidden">
+                        <div id="predict-box"></div>
+                    </div>
+                    <div id="sub-vote" class="sub-pane hidden">
+                        <div id="vote-box"></div>
+                    </div>
+                    <div id="sub-stats" class="sub-pane hidden">
+                        <div id="stats-box"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="tab-feed" class="hidden">
+            <h2>👥 Лента подписок</h2>
+            <p style="color:#7a8794;font-size:13px;margin-top:-8px">
+                Здесь появляются прогнозы пользователей, на которых вы подписаны. Подписаться можно в их профиле
+                (кликните на ник в чате или рейтинге).
+            </p>
+            <div id="feed-box"></div>
+        </section>
+
+        <section id="tab-notifications" class="hidden">
+            <h2>🔔 Уведомления</h2>
+            <div id="notifications-box"></div>
+        </section>
+
+        <section id="tab-communities" class="hidden">
+            <div class="communities-head">
+                <h2>Сообщества болельщиков</h2>
+                <button id="new-community-btn">+ Создать сообщество</button>
+            </div>
+            <div id="new-community-form" class="hidden">
+                <input id="new-comm-name" placeholder="Название (например, «ЦСКА Москва»)">
+                <textarea id="new-comm-desc" placeholder="Описание" rows="2"></textarea>
+                <div class="form-actions">
+                    <button id="new-comm-submit">Создать</button>
+                    <button id="new-comm-cancel" class="btn-secondary">Отмена</button>
+                </div>
+            </div>
+            <div id="community-list"></div>
+            <div id="community-detail" class="hidden">
+                <h3 id="comm-title"></h3>
+                <div id="comm-posts"></div>
+                <div id="comm-form">
+                    <input id="post-title" placeholder="Заголовок">
+                    <textarea id="post-body" placeholder="Текст" rows="3"></textarea>
+                    <button id="post-send">Опубликовать</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="tab-leaderboard" class="hidden">
+            <h2>🏆 Рейтинг прогнозистов</h2>
+            <div id="leaderboard-box"></div>
+
+            <h2 style="margin-top:28px">🎲 Приватные лиги</h2>
+            <div class="leagues-head">
+                <button id="new-league-btn">+ Создать лигу</button>
+                <button id="join-league-btn" class="btn-secondary">Вступить по коду</button>
+            </div>
+            <div id="new-league-form" class="hidden">
+                <input id="new-league-name" placeholder="Название лиги (например, «Друзья с работы»)">
+                <div class="form-actions">
+                    <button id="new-league-submit">Создать</button>
+                    <button id="new-league-cancel" class="btn-secondary">Отмена</button>
+                </div>
+            </div>
+            <div id="join-league-form" class="hidden">
+                <input id="join-league-code" placeholder="Код приглашения (6 символов)" maxlength="6"
+                    style="text-transform:uppercase">
+                <div class="form-actions">
+                    <button id="join-league-submit">Вступить</button>
+                    <button id="join-league-cancel" class="btn-secondary">Отмена</button>
+                </div>
+            </div>
+            <div id="my-leagues"></div>
+            <div id="league-detail" class="hidden"></div>
+        </section>
+
+        <section id="tab-profile" class="hidden">
+            <div id="profile-box"></div>
+        </section>
+
+        <section id="tab-admin" class="hidden">
+            <h2>🛡 Панель модератора</h2>
+            <div class="admin-section">
+                <h3>Жалобы на сообщения</h3>
+                <div id="admin-reports"></div>
+            </div>
+            <div class="admin-section">
+                <h3>Пользователи</h3>
+                <div id="admin-users"></div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        Данные о матчах: <a href="https://sportscore.com/" target="_blank" rel="noopener">SportScore</a>
+    </footer>
+
+    <script src="/app.js"></script>
+</body>
+
+</html>

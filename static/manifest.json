@@ -1,0 +1,19 @@
+{
+    "name": "FanZone — футбол, чаты и прогнозы",
+    "short_name": "FanZone",
+    "description": "Статистика матчей, живые чаты, прогнозы и сообщества болельщиков",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "background_color": "#0f1419",
+    "theme_color": "#2d7a4f",
+    "lang": "ru",
+    "icons": [
+        {
+            "src": "/icon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any"
+        }
+    ]
+}

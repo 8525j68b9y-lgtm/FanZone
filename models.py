@@ -1,0 +1,187 @@
+from sqlalchemy import Column, Integer, String, Text, DateTime, Boolean, ForeignKey, UniqueConstraint
+from sqlalchemy.sql import func
+from database import Base
+
+
+class User(Base):
+    __tablename__ = "users"
+    id = Column(Integer, primary_key=True)
+    username = Column(String(50), unique=True, nullable=False, index=True)
+    email = Column(String(200), unique=True, nullable=True, index=True)
+    password_hash = Column(String(255), nullable=False)
+    favorite_club = Column(String(100), default="")
+    reputation = Column(Integer, default=10)
+    role = Column(String(20), default="newbie")
+    created_at = Column(DateTime, server_default=func.now())
+    can_chat_after = Column(DateTime, nullable=True)
+    spoiler_free = Column(Boolean, default=False)
+    bio = Column(Text, default="")
+    is_verified = Column(Boolean, default=False)
+    verification_code = Column(String(10), nullable=True)
+    code_expires_at = Column(DateTime, nullable=True)
+    avatar_url = Column(String(500), default="")
+
+
+class Match(Base):
+    __tablename__ = "matches"
+    id = Column(Integer, primary_key=True)
+    external_id = Column(String(200), unique=True, nullable=True, index=True)
+    league = Column(String(100), default="")
+    home_team = Column(String(100))
+    away_team = Column(String(100))
+    home_logo = Column(String(500), default="")
+    away_logo = Column(String(500), default="")
+    home_score = Column(Integer, default=0)
+    away_score = Column(Integer, default=0)
+    status = Column(String(20), default="scheduled")
+    minute = Column(Integer, default=0)
+    kickoff = Column(DateTime)
+    story = Column(Text, default="")
+
+
+class Message(Base):
+    __tablename__ = "messages"
+    id = Column(Integer, primary_key=True)
+    match_id = Column(Integer, ForeignKey("matches.id"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    text = Column(Text, nullable=False)
+    is_hidden = Column(Boolean, default=False)
+    report_count = Column(Integer, default=0)
+    created_at = Column(DateTime, server_default=func.now())
+
+
+class MessageLike(Base):
+    __tablename__ = "message_likes"
+    __table_args__ = (
+        UniqueConstraint("user_id", "message_id", name="uq_like_user_message"),
+    )
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    message_id = Column(Integer, ForeignKey("messages.id"), nullable=False)
+    created_at = Column(DateTime, server_default=func.now())
+
+
+class Ban(Base):
+    __tablename__ = "bans"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    admin_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    reason = Column(String(200), default="")
+    until = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, server_default=func.now())
+
+
+class Community(Base):
+    __tablename__ = "communities"
+    id = Column(Integer, primary_key=True)
+    name = Column(String(100), unique=True, nullable=False)
+    description = Column(Text, default="")
+    created_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+
+
+class Post(Base):
+    __tablename__ = "posts"
+    id = Column(Integer, primary_key=True)
+    community_id = Column(Integer, ForeignKey("communities.id"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    title = Column(String(200), nullable=False)
+    body = Column(Text, default="")
+    created_at = Column(DateTime, server_default=func.now())
+
+
+class Report(Base):
+    __tablename__ = "reports"
+    id = Column(Integer, primary_key=True)
+    message_id = Column(Integer, ForeignKey("messages.id"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    reason = Column(String(200), default="")
+    created_at = Column(DateTime, server_default=func.now())
+
+
+class Prediction(Base):
+    __tablename__ = "predictions"
+    __table_args__ = (
+        UniqueConstraint("user_id", "match_id", name="uq_prediction_user_match"),
+    )
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    match_id = Column(Integer, ForeignKey("matches.id"), nullable=False)
+    home_score = Column(Integer, nullable=False)
+    away_score = Column(Integer, nullable=False)
+    points = Column(Integer, default=0)
+    scored = Column(Boolean, default=False)
+    created_at = Column(DateTime, server_default=func.now())
+
+
+class PlayerVote(Base):
+    __tablename__ = "player_votes"
+    __table_args__ = (
+        UniqueConstraint("user_id", "match_id", name="uq_vote_user_match"),
+    )
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    match_id = Column(Integer, ForeignKey("matches.id"), nullable=False)
+    player_name = Column(String(80), nullable=False)
+    created_at = Column(DateTime, server_default=func.now())
+
+
+class Achievement(Base):
+    __tablename__ = "achievements"
+    id = Column(Integer, primary_key=True)
+    code = Column(String(50), unique=True, nullable=False)
+    name = Column(String(100), nullable=False)
+    description = Column(String(200), default="")
+    icon = Column(String(10), default="🏅")
+
+
+class UserAchievement(Base):
+    __tablename__ = "user_achievements"
+    __table_args__ = (
+        UniqueConstraint("user_id", "achievement_id", name="uq_user_achievement"),
+    )
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    achievement_id = Column(Integer, ForeignKey("achievements.id"), nullable=False)
+    unlocked_at = Column(DateTime, server_default=func.now())
+
+
+class PredictionLeague(Base):
+    __tablename__ = "prediction_leagues"
+    id = Column(Integer, primary_key=True)
+    name = Column(String(100), nullable=False)
+    code = Column(String(20), unique=True, nullable=False, index=True)
+    created_by = Column(Integer, ForeignKey("users.id"), nullable=False)
+    created_at = Column(DateTime, server_default=func.now())
+
+
+class LeagueMember(Base):
+    __tablename__ = "league_members"
+    __table_args__ = (
+        UniqueConstraint("league_id", "user_id", name="uq_league_member"),
+    )
+    id = Column(Integer, primary_key=True)
+    league_id = Column(Integer, ForeignKey("prediction_leagues.id"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    joined_at = Column(DateTime, server_default=func.now())
+
+
+class Follow(Base):
+    __tablename__ = "follows"
+    __table_args__ = (
+        UniqueConstraint("follower_id", "following_id", name="uq_follow"),
+    )
+    id = Column(Integer, primary_key=True)
+    follower_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    following_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    created_at = Column(DateTime, server_default=func.now())
+
+
+class Notification(Base):
+    __tablename__ = "notifications"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    type = Column(String(50), nullable=False)
+    text = Column(Text, default="")
+    link = Column(String(300), default="")
+    is_read = Column(Boolean, default=False)
+    created_at = Column(DateTime, server_default=func.now())
