@@ -240,3 +240,14 @@ class MatchStats(Base):
     red_home = Column(Integer, default=0)
     red_away = Column(Integer, default=0)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+class MatchEvent(Base):
+    __tablename__ = "match_events"
+    id = Column(Integer, primary_key=True, index=True)
+    match_id = Column(Integer, ForeignKey("matches.id"), nullable=False, index=True)
+    minute = Column(Integer, default=0)
+    type = Column(String(20), nullable=False)
+    team = Column(String(10), default="")
+    player = Column(String(100), default="")
+    detail = Column(String(200), default="")
+    created_at = Column(DateTime, default=datetime.utcnow)

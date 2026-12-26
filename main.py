@@ -1011,6 +1011,74 @@ def set_match_stats(match_id: int, data: dict, admin: User = Depends(require_adm
     db.commit()
     return {"ok": True, "match_id": match_id}
 
+
+
+@app.get("/api/matches/{match_id}/events")
+def get_match_events(match_id: int, db: Session = Depends(get_db)):
+    from models import MatchEvent
+    m = db.query(Match).get(match_id)
+    if not m:
+        raise HTTPException(404, "Матч не найден")
+    rows = db.query(MatchEvent).filter(
+        MatchEvent.match_id == match_id
+    ).order_by(MatchEvent.minute, MatchEvent.id).all()
+    return [{
+        "id": e.id, "minute": e.minute, "type": e.type,
+        "team": e.team, "player": e.player, "detail": e.detail,
+        "created_at": e.created_at.isoformat() if e.created_at else None,
+    } for e in rows]
+
+
+@app.post("/api/admin/matches/{match_id}/events")
+async def add_match_event(match_id: int, data: dict,
+                          admin: User = Depends(require_admin),
+                          db: Session = Depends(get_db)):
+    from models import MatchEvent
+    m = db.query(Match).get(match_id)
+    if not m:
+        raise HTTPException(404, "Матч не найден")
+    etype = (data.get("type") or "").strip().lower()
+    if etype not in ("goal", "yellow", "red", "sub", "injury"):
+        raise HTTPException(400, "Неизвестный тип события")
+    team = (data.get("team") or "").strip().lower()
+    if team not in ("home", "away", ""):
+        raise HTTPException(400, "team должен быть home/away")
+    minute = int(data.get("minute") or 0)
+    player = (data.get("player") or "").strip()[:100]
+    detail = (data.get("detail") or "").strip()[:200]
+    event = MatchEvent(
+        match_id=match_id, minute=minute, type=etype,
+        team=team, player=player, detail=detail
+    )
+    db.add(event)
+    if etype == "goal" and team in ("home", "away"):
+        if team == "home":
+            m.home_score = (m.home_score or 0) + 1
+        else:
+            m.away_score = (m.away_score or 0) + 1
+    db.commit()
+    db.refresh(event)
+    try:
+        from live_system import post_system_message
+        mn = str(minute) + chr(39)
+        if etype == "goal":
+            who = player or ("хозяева" if team == "home" else "гости")
+            text = "⚽ ГОЛ! " + who + " (" + mn + ") — " + (m.home_team or "") + " " + str(m.home_score) + ":" + str(m.away_score) + " " + (m.away_team or "")
+        elif etype == "yellow":
+            text = "🟨 Жёлтая: " + player + " (" + mn + ")"
+        elif etype == "red":
+            text = "🟥 Красная: " + player + " (" + mn + ")"
+        elif etype == "sub":
+            text = "🔄 Замена: " + player + " (" + mn + ")"
+        elif etype == "injury":
+            text = "🚑 Травма: " + player + " (" + mn + ")"
+        else:
+            text = "📌 " + player + " (" + mn + ")"
+        await post_system_message(db, match_id, text)
+    except Exception as exc:
+        print("[EVENT CHAT ERR]", exc)
+    return {"ok": True, "id": event.id}
+
 @app.get("/api/matches/{match_id}/messages")
 def match_messages(match_id: int, limit: int = Query(50, le=200),
                    user: Optional[User] = Depends(get_current_user_optional),

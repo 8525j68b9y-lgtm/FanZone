@@ -80,6 +80,28 @@ def _make_message(db: Session, match_id: int, text: str, sys_user: User):
 def _send_payload_to_room(match_id, payload):
     try:
         import main as main_mod
+        _rooms = getattr(main_mod, "rooms", None)
+        if isinstance(_rooms, dict) and match_id in _rooms:
+            _room = _rooms[match_id]
+            for _ws in list(getattr(_room, "connections", []) or []):
+                try:
+                    import asyncio
+                    asyncio.create_task(_ws.send_json(payload))
+                except Exception:
+                    pass
+            return True
+        import main as main_mod
+        _rooms = getattr(main_mod, "rooms", None)
+        if isinstance(_rooms, dict) and match_id in _rooms:
+            _room = _rooms[match_id]
+            _conns = getattr(_room, "connections", []) or []
+            for _ws in list(_conns):
+                try:
+                    import asyncio
+                    asyncio.create_task(_ws.send_json(payload))
+                except Exception:
+                    pass
+            return True
         Room = getattr(main_mod, "Room", None)
         if not Room:
             return False
