@@ -275,3 +275,24 @@ class Duel(Base):
     challenger_points = Column(Integer, default=0)
     opponent_points = Column(Integer, default=0)
     created_at = Column(DateTime, server_default=func.now())
+
+class Poll(Base):
+    __tablename__ = "polls"
+    id = Column(Integer, primary_key=True, index=True)
+    match_id = Column(Integer, ForeignKey("matches.id"), nullable=False, index=True)
+    question = Column(String(200), nullable=False)
+    options = Column(Text, nullable=False)
+    status = Column(String(20), default="open")
+    correct_option = Column(Integer, nullable=True)
+    created_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+    created_at = Column(DateTime, server_default=func.now())
+
+
+class PollVote(Base):
+    __tablename__ = "poll_votes"
+    __table_args__ = (UniqueConstraint("poll_id", "user_id", name="uq_poll_vote"),)
+    id = Column(Integer, primary_key=True, index=True)
+    poll_id = Column(Integer, ForeignKey("polls.id"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    option_index = Column(Integer, nullable=False)
+    created_at = Column(DateTime, server_default=func.now())

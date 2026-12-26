@@ -1711,6 +1711,148 @@ def delete_league(league_id: int, user: User = Depends(get_current_user),
     return {"ok": True}
 
 
+
+
+# ---------- мини-опросы в чате ----------
+import json as _json
+
+@app.post("/api/matches/{match_id}/polls")
+async def create_poll(match_id: int, data: dict,
+                      admin: User = Depends(require_admin),
+                      db: Session = Depends(get_db)):
+    from models import Poll
+    m = db.query(Match).get(match_id)
+    if not m:
+        raise HTTPException(404, "Матч не найден")
+    q = (data.get("question") or "").strip()
+    opts = data.get("options") or []
+    if not q or len(q) > 200:
+        raise HTTPException(400, "Нужен question (до 200 символов)")
+    if not isinstance(opts, list) or len(opts) < 2 or len(opts) > 4:
+        raise HTTPException(400, "options: список из 2-4 вариантов")
+    opts = [str(x).strip() for x in opts if str(x).strip()]
+    if len(opts) < 2:
+        raise HTTPException(400, "Минимум 2 непустых варианта")
+    p = Poll(match_id=match_id, question=q, options=_json.dumps(opts, ensure_ascii=False),
+             created_by=admin.id)
+    db.add(p); db.commit(); db.refresh(p)
+    try:
+        from live_system import post_system_message
+        lines = ["📊 ОПРОС: " + q]
+        for i, o in enumerate(opts):
+            lines.append(str(i + 1) + ") " + o)
+        lines.append("Голосуй: /api/polls/" + str(p.id) + "/vote")
+        await post_system_message(db, match_id, " ".join(lines))
+    except Exception as exc:
+        print("[POLL CHAT ERR]", exc)
+    return {"ok": True, "id": p.id, "options_count": len(opts)}
+
+
+@app.post("/api/polls/{poll_id}/vote")
+def poll_vote(poll_id: int, data: dict,
+              user: User = Depends(get_current_user),
+              db: Session = Depends(get_db)):
+    from models import Poll, PollVote
+    if is_user_banned(user, db):
+        raise HTTPException(403, "Вы забанены")
+    p = db.query(Poll).get(poll_id)
+    if not p:
+        raise HTTPException(404, "Опрос не найден")
+    if p.status != "open":
+        raise HTTPException(400, "Опрос закрыт")
+    try:
+        opts = _json.loads(p.options)
+    except Exception:
+        opts = []
+    idx = data.get("option_index")
+    if not isinstance(idx, int) or idx < 0 or idx >= len(opts):
+        raise HTTPException(400, "option_index: 0.." + str(len(opts) - 1))
+    existing = db.query(PollVote).filter(
+        PollVote.poll_id == poll_id, PollVote.user_id == user.id
+    ).first()
+    if existing:
+        raise HTTPException(400, "Вы уже голосовали")
+    db.add(PollVote(poll_id=poll_id, user_id=user.id, option_index=idx))
+    db.commit()
+    return {"ok": True, "option_index": idx}
+
+
+@app.get("/api/matches/{match_id}/polls")
+def list_polls(match_id: int,
+               user: Optional[User] = Depends(get_current_user_optional),
+               db: Session = Depends(get_db)):
+    from models import Poll, PollVote
+    rows = db.query(Poll).filter(Poll.match_id == match_id).order_by(Poll.id.desc()).limit(30).all()
+    out = []
+    for p in rows:
+        try:
+            opts = _json.loads(p.options)
+        except Exception:
+            opts = []
+        counts = [0] * len(opts)
+        all_votes = db.query(PollVote).filter(PollVote.poll_id == p.id).all()
+        for v in all_votes:
+            if 0 <= v.option_index < len(counts):
+                counts[v.option_index] += 1
+        my_vote = None
+        if user:
+            mv = db.query(PollVote).filter(
+                PollVote.poll_id == p.id, PollVote.user_id == user.id
+            ).first()
+            if mv:
+                my_vote = mv.option_index
+        out.append({
+            "id": p.id, "match_id": p.match_id,
+            "question": p.question,
+            "options": [{"index": i, "text": o, "votes": counts[i]} for i, o in enumerate(opts)],
+            "total_votes": sum(counts),
+            "status": p.status,
+            "correct_option": p.correct_option,
+            "my_vote": my_vote,
+            "created_at": p.created_at.isoformat() if p.created_at else None,
+        })
+    return out
+
+
+@app.post("/api/polls/{poll_id}/close")
+async def close_poll(poll_id: int, data: dict,
+                     admin: User = Depends(require_admin),
+                     db: Session = Depends(get_db)):
+    from models import Poll, PollVote
+    p = db.query(Poll).get(poll_id)
+    if not p:
+        raise HTTPException(404, "Опрос не найден")
+    if p.status == "closed":
+        raise HTTPException(400, "Уже закрыт")
+    try:
+        opts = _json.loads(p.options)
+    except Exception:
+        opts = []
+    correct = data.get("correct_option")
+    if correct is not None:
+        if not isinstance(correct, int) or correct < 0 or correct >= len(opts):
+            raise HTTPException(400, "correct_option вне диапазона")
+        p.correct_option = correct
+    p.status = "closed"
+    db.commit()
+    try:
+        from live_system import post_system_message
+        votes = db.query(PollVote).filter(PollVote.poll_id == p.id).all()
+        counts = [0] * len(opts)
+        for v in votes:
+            if 0 <= v.option_index < len(counts):
+                counts[v.option_index] += 1
+        parts = []
+        for i, o in enumerate(opts):
+            parts.append(str(i + 1) + ") " + o + " — " + str(counts[i]))
+        txt = "🏁 ОПРОС ЗАКРЫТ: " + p.question + " | " + " · ".join(parts)
+        if p.correct_option is not None and 0 <= p.correct_option < len(opts):
+            txt += " | ✅ Победитель: " + opts[p.correct_option]
+        await post_system_message(db, p.match_id, txt)
+    except Exception as exc:
+        print("[POLL CLOSE CHAT ERR]", exc)
+    return {"ok": True, "status": "closed", "correct_option": p.correct_option}
+
 # ---------- WebSocket чат ----------
 class Room:
     def __init__(self):
