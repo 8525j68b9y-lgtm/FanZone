@@ -1,0 +1,28 @@
+
+.fz-msg-actions {
+  display: flex; align-items: center; gap: 6px; margin-top: 6px; flex-wrap: wrap;
+}
+.fz-react-btn {
+  background: #1a2233; border: 1px solid #2b3850; color: #cbd5e1;
+  border-radius: 10px; padding: 2px 7px; font-size: 12px; cursor: pointer;
+  transition: all .15s;
+}
+.fz-react-btn:hover { border-color: #6aa7ff; transform: scale(1.08); }
+.fz-reply-btn {
+  background: transparent; border: none; color: #8b9bb4;
+  font-size: 12px; cursor: pointer; padding: 2px 6px;
+}
+.fz-reply-btn:hover { color: #6aa7ff; }
+.fz-react-pills { display: inline-flex; gap: 4px; margin-left: 6px; }
+.fz-react-pill {
+  background: #24334d; color: #6aa7ff; border-radius: 10px;
+  padding: 1px 6px; font-size: 12px;
+}
+.fz-reply-preview {
+  display: none; align-items: center; justify-content: space-between;
+  background: #1b2436; border-left: 3px solid #6aa7ff; color: #cbd5e1;
+  padding: 6px 10px; border-radius: 8px; margin-bottom: 6px; font-size: 13px;
+}
+.fz-reply-preview.active { display: flex; }
+.fz-reply-cancel { background: none; border: none; color: #ff6b6b; cursor: pointer; font-size: 16px; }
+.fz-mention { color: #6aa7ff; font-weight: 600; }
