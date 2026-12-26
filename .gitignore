@@ -6,3 +6,4 @@ __pycache__/
 fanzone.db
 backups/
 .DS_Store
+.env
