@@ -1388,6 +1388,175 @@ def match_votes(match_id: int, db: Session = Depends(get_db)):
     return items
 
 
+
+
+# ---------- дуэли прогнозистов ----------
+def settle_duels(db):
+    from models import Duel, Prediction
+    rows = db.query(Duel).filter(Duel.status.in_(["pending", "accepted"])).all()
+    changed = False
+    for d in rows:
+        m = db.query(Match).get(d.match_id)
+        if not m or m.status != "finished":
+            continue
+        cp = db.query(Prediction).filter(Prediction.user_id == d.challenger_id, Prediction.match_id == d.match_id).first()
+        op = db.query(Prediction).filter(Prediction.user_id == d.opponent_id, Prediction.match_id == d.match_id).first()
+        cpts = (cp.points or 0) if (cp and cp.scored) else 0
+        opts = (op.points or 0) if (op and op.scored) else 0
+        d.challenger_points = cpts
+        d.opponent_points = opts
+        d.status = "finished"
+        if cpts > opts:
+            d.winner_id = d.challenger_id
+        elif opts > cpts:
+            d.winner_id = d.opponent_id
+        else:
+            d.winner_id = None
+        changed = True
+        if d.winner_id:
+            w = db.query(User).get(d.winner_id)
+            if w:
+                w.reputation = (w.reputation or 0) + 5
+            try:
+                create_notification(db, d.winner_id, "duel_win", "🏆 Вы выиграли дуэль: " + m.home_team + " — " + m.away_team, "#duel/" + str(d.id))
+                loser = d.opponent_id if d.winner_id == d.challenger_id else d.challenger_id
+                create_notification(db, loser, "duel_lose", "😞 Вы проиграли дуэль: " + m.home_team + " — " + m.away_team, "#duel/" + str(d.id))
+            except Exception:
+                pass
+        else:
+            try:
+                create_notification(db, d.challenger_id, "duel_draw", "🤝 Ничья в дуэли", "#duel/" + str(d.id))
+                create_notification(db, d.opponent_id, "duel_draw", "🤝 Ничья в дуэли", "#duel/" + str(d.id))
+            except Exception:
+                pass
+    if changed:
+        db.commit()
+
+
+@app.post("/api/duels")
+def create_duel(data: dict, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    from models import Duel
+    if is_user_banned(user, db):
+        raise HTTPException(403, "Вы забанены")
+    match_id = data.get("match_id")
+    opp_name = (data.get("opponent_username") or "").strip()
+    if not match_id or not opp_name:
+        raise HTTPException(400, "Нужны match_id и opponent_username")
+    m = db.query(Match).get(match_id)
+    if not m:
+        raise HTTPException(404, "Матч не найден")
+    if m.status == "finished":
+        raise HTTPException(400, "Матч уже завершён")
+    opp = db.query(User).filter(User.username == opp_name).first()
+    if not opp:
+        raise HTTPException(404, "Соперник не найден")
+    if opp.id == user.id:
+        raise HTTPException(400, "Нельзя вызвать себя")
+    from sqlalchemy import or_ as _or, and_ as _and
+    existing = db.query(Duel).filter(
+        Duel.match_id == match_id,
+        Duel.status.in_(["pending", "accepted"]),
+        _or(
+            _and(Duel.challenger_id == user.id, Duel.opponent_id == opp.id),
+            _and(Duel.challenger_id == opp.id, Duel.opponent_id == user.id),
+        )
+    ).first()
+    if existing:
+        raise HTTPException(400, "Дуэль на этот матч уже есть")
+    d = Duel(match_id=match_id, challenger_id=user.id, opponent_id=opp.id, status="pending")
+    db.add(d)
+    db.commit()
+    db.refresh(d)
+    try:
+        create_notification(db, opp.id, "duel_challenge", "⚔️ Вам бросили вызов: " + m.home_team + " — " + m.away_team, "#duel/" + str(d.id))
+    except Exception:
+        pass
+    return {"ok": True, "id": d.id}
+
+
+@app.post("/api/duels/{duel_id}/accept")
+def accept_duel(duel_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    from models import Duel
+    d = db.query(Duel).get(duel_id)
+    if not d:
+        raise HTTPException(404, "Дуэль не найдена")
+    if d.opponent_id != user.id:
+        raise HTTPException(403, "Только соперник может принять")
+    if d.status != "pending":
+        raise HTTPException(400, "Дуэль не в статусе pending")
+    m = db.query(Match).get(d.match_id)
+    if m and m.status == "finished":
+        raise HTTPException(400, "Матч уже завершён")
+    d.status = "accepted"
+    db.commit()
+    return {"ok": True, "status": d.status}
+
+
+@app.post("/api/duels/{duel_id}/decline")
+def decline_duel(duel_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    from models import Duel
+    d = db.query(Duel).get(duel_id)
+    if not d:
+        raise HTTPException(404, "Дуэль не найдена")
+    if d.opponent_id != user.id and d.challenger_id != user.id:
+        raise HTTPException(403, "Это не ваша дуэль")
+    if d.status != "pending":
+        raise HTTPException(400, "Дуэль не в статусе pending")
+    d.status = "declined"
+    db.commit()
+    return {"ok": True}
+
+
+@app.get("/api/duels/my")
+def my_duels(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    from models import Duel
+    settle_duels(db)
+    rows = db.query(Duel).filter(
+        (Duel.challenger_id == user.id) | (Duel.opponent_id == user.id)
+    ).order_by(Duel.id.desc()).limit(100).all()
+    out = []
+    for d in rows:
+        m = db.query(Match).get(d.match_id)
+        ch = db.query(User).get(d.challenger_id)
+        op = db.query(User).get(d.opponent_id)
+        out.append({
+            "id": d.id, "match_id": d.match_id,
+            "home_team": m.home_team if m else "?",
+            "away_team": m.away_team if m else "?",
+            "status": d.status,
+            "challenger": {"id": ch.id, "username": ch.username} if ch else None,
+            "opponent": {"id": op.id, "username": op.username} if op else None,
+            "challenger_points": d.challenger_points,
+            "opponent_points": d.opponent_points,
+            "winner_id": d.winner_id,
+            "is_challenger": d.challenger_id == user.id,
+            "created_at": d.created_at.isoformat() if d.created_at else None,
+        })
+    return out
+
+
+@app.get("/api/duels/{duel_id}")
+def duel_detail(duel_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    from models import Duel
+    settle_duels(db)
+    d = db.query(Duel).get(duel_id)
+    if not d:
+        raise HTTPException(404, "Дуэль не найдена")
+    if d.challenger_id != user.id and d.opponent_id != user.id:
+        raise HTTPException(403, "Это не ваша дуэль")
+    m = db.query(Match).get(d.match_id)
+    ch = db.query(User).get(d.challenger_id)
+    op = db.query(User).get(d.opponent_id)
+    return {
+        "id": d.id, "match_id": d.match_id, "status": d.status,
+        "match": {"home_team": m.home_team, "away_team": m.away_team, "home_score": m.home_score, "away_score": m.away_score, "status": m.status} if m else None,
+        "challenger": {"id": ch.id, "username": ch.username} if ch else None,
+        "opponent": {"id": op.id, "username": op.username} if op else None,
+        "challenger_points": d.challenger_points,
+        "opponent_points": d.opponent_points,
+        "winner_id": d.winner_id,
+    }
+
 # ---------- рейтинг ----------
 def compute_leaderboard(db: Session, user_ids=None):
     settle_predictions(db)

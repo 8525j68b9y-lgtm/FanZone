@@ -263,3 +263,15 @@ class StatPrediction(Base):
     points = Column(Integer, default=0)
     scored = Column(Boolean, default=False)
     created_at = Column(DateTime, server_default=func.now())
+
+class Duel(Base):
+    __tablename__ = "duels"
+    id = Column(Integer, primary_key=True, index=True)
+    match_id = Column(Integer, ForeignKey("matches.id"), nullable=False, index=True)
+    challenger_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    opponent_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    status = Column(String(20), default="pending")
+    winner_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    challenger_points = Column(Integer, default=0)
+    opponent_points = Column(Integer, default=0)
+    created_at = Column(DateTime, server_default=func.now())
