@@ -1724,3 +1724,6 @@ app.include_router(health_router)
 
 from community_extra import router as community_extra_router
 app.include_router(community_extra_router)
+
+from bg_sync import start_bg_sync
+app.add_event_handler('startup', start_bg_sync)

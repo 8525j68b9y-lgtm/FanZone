@@ -1,0 +1,28 @@
+
+.fz-post-actions {
+  display: flex; align-items: center; gap: 10px; margin-top: 8px; flex-wrap: wrap;
+}
+.fz-post-btn {
+  background: #1a2233; border: 1px solid #2b3850; color: #cbd5e1;
+  border-radius: 10px; padding: 4px 10px; font-size: 12px; cursor: pointer;
+  transition: all .15s;
+}
+.fz-post-btn:hover { border-color: #6aa7ff; color: #6aa7ff; }
+.fz-post-btn.liked { background: #24334d; border-color: #6aa7ff; color: #6aa7ff; }
+.fz-post-comments { margin-top: 8px; padding-top: 8px; border-top: 1px solid #1f2a3d; }
+.fz-post-comment { font-size: 12px; color: #cbd5e1; padding: 4px 0; }
+.fz-post-comment b { color: #6aa7ff; }
+.fz-comment-form { display: flex; gap: 6px; margin-top: 6px; }
+.fz-comment-input {
+  flex: 1; background: #0d1320; border: 1px solid #2b3850; color: #e6edf7;
+  border-radius: 8px; padding: 6px 10px; font-size: 12px;
+}
+.fz-comment-send {
+  background: #22c55e; color: #04130a; border: none; border-radius: 8px;
+  padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.fz-streak-inline {
+  display: inline-flex; gap: 8px; align-items: center;
+  background: #1a2233; border: 1px solid #2b3850; border-radius: 10px;
+  padding: 6px 10px; font-size: 13px; color: #e6edf7; margin: 8px 0;
+}
