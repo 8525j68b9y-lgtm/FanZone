@@ -1721,3 +1721,6 @@ install_security(app)
 
 from routers.health import router as health_router
 app.include_router(health_router)
+
+from community_extra import router as community_extra_router
+app.include_router(community_extra_router)
