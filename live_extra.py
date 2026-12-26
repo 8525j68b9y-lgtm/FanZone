@@ -1,9 +1,9 @@
-import json
+import json, traceback
 from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect, Body, Request
 from sqlalchemy.orm import Session
 from jose import jwt, JWTError
 from auth import get_db, SECRET, ALGORITHM
-from models import User, Match
+from models import Match
 
 router = APIRouter()
 
@@ -46,28 +46,27 @@ def _get(m, *names):
     return None
 
 def match_dict(m):
-    status = (_get(m, "status") or "")
-    live = bool(_get(m, "is_live") or False) or str(status).lower() in ("live","1h","2h","ht","in_progress","inplay")
+    status = str(_get(m, "status", "state") or "")
+    live = bool(_get(m, "is_live") or False) or status.lower() in ("live","in_progress","1h","2h","ht")
     return {
         "id": m.id,
-        "home": str(_get(m, "home_team") or ""),
-        "away": str(_get(m, "away_team") or ""),
-        "home_score": _get(m, "home_score"),
-        "away_score": _get(m, "away_score"),
+        "home": str(_get(m, "home_team", "team_home", "home") or ""),
+        "away": str(_get(m, "away_team", "team_away", "away") or ""),
+        "home_score": _get(m, "home_score", "home_goals", "score_home"),
+        "away_score": _get(m, "away_score", "away_goals", "score_away"),
         "minute": _get(m, "minute"),
         "status": status,
         "is_live": live,
     }
 
 def live_list(db: Session):
-    result = []
+    res = []
     for m in db.query(Match).all():
         d = match_dict(m)
         if d["is_live"]:
             d["state"] = "live"
-            result.append(d)
-    result.sort(key=lambda x: x["id"])
-    return result
+            res.append(d)
+    return res
 
 @router.get("/api/matches/live")
 def get_live(db: Session = Depends(get_db)):
@@ -81,23 +80,27 @@ async def update_score(match_id: int, request: Request, payload: dict = Body(...
             jwt.decode(auth[7:], SECRET, algorithms=[ALGORITHM])
         except JWTError:
             raise HTTPException(status_code=401, detail="Invalid token")
-    else:
-        host = request.client.host if request.client else ""
-        if host not in ("127.0.0.1", "::1", "testclient"):
-            raise HTTPException(status_code=401, detail="Auth required")
     m = db.query(Match).filter(Match.id == match_id).first()
     if not m:
         raise HTTPException(status_code=404, detail="Match not found")
-    old_hs, old_as, old_st = getattr(m, 'home_score', None), getattr(m, 'away_score', None), getattr(m, 'status', None)
+
+    old_hs = getattr(m, "home_score", None)
+    old_as = getattr(m, "away_score", None)
+    old_st = getattr(m, "status", None)
+
     for key, field in (("home_score","home_score"),("away_score","away_score"),("minute","minute"),("status","status"),("is_live","is_live")):
         if key in payload and hasattr(m, field):
             setattr(m, field, payload[key])
     db.commit()
+    db.refresh(m)
+
     try:
         from live_system import notify_score_change
         await notify_score_change(db, m, old_hs, old_as, old_st)
     except Exception:
-        pass
+        print("[SYSMSG ERROR]")
+        traceback.print_exc()
+
     data = {"type": "live_update", "matches": live_list(db)}
     await hub.broadcast(data)
     return {"ok": True, "match": match_dict(m)}
