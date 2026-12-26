@@ -909,6 +909,7 @@ def match_stats(match_id: int, db: Session = Depends(get_db)):
             or_(Match.home_team == team, Match.away_team == team)
         ).order_by(Match.kickoff.desc()).limit(n).all()
         out = []
+        gf_sum = ga_sum = btts = 0
         for r in rows:
             if r.home_team == team:
                 gf, ga, opp = r.home_score, r.away_score, r.away_team
@@ -916,6 +917,9 @@ def match_stats(match_id: int, db: Session = Depends(get_db)):
             else:
                 gf, ga, opp = r.away_score, r.home_score, r.home_team
                 is_home = False
+            gf_sum += gf; ga_sum += ga
+            if gf > 0 and ga > 0:
+                btts += 1
             if gf > ga: res = "W"
             elif gf < ga: res = "L"
             else: res = "D"
@@ -924,9 +928,20 @@ def match_stats(match_id: int, db: Session = Depends(get_db)):
                 "result": res, "is_home": is_home,
                 "date": r.kickoff.isoformat() if r.kickoff else None,
             })
-        return out
+        played = len(out)
+        summary = {
+            "played": played,
+            "wins": sum(1 for x in out if x["result"] == "W"),
+            "draws": sum(1 for x in out if x["result"] == "D"),
+            "losses": sum(1 for x in out if x["result"] == "L"),
+            "avg_gf": round(gf_sum / played, 2) if played else 0,
+            "avg_ga": round(ga_sum / played, 2) if played else 0,
+            "btts_count": btts,
+            "btts_percent": round(100 * btts / played) if played else 0,
+        }
+        return {"matches": out, "summary": summary}
 
-    def h2h(home: str, away: str, n=5):
+    def h2h(home: str, away: str, n=10):
         rows = db.query(Match).filter(
             Match.status == "finished",
             or_(
@@ -934,43 +949,41 @@ def match_stats(match_id: int, db: Session = Depends(get_db)):
                 (Match.home_team == away) & (Match.away_team == home),
             )
         ).order_by(Match.kickoff.desc()).limit(n).all()
-        return [{
-            "id": r.id, "home_team": r.home_team, "away_team": r.away_team,
-            "home_score": r.home_score, "away_score": r.away_score,
-            "date": r.kickoff.isoformat() if r.kickoff else None,
-        } for r in rows]
-
-    def league_table(league: str):
-        if not league:
-            return []
-        rows = db.query(Match).filter(
-            Match.status == "finished", Match.league == league,
-        ).all()
-        stats = {}
+        items = []
+        home_wins = away_wins = draws = btts = 0
+        total_goals = 0
         for r in rows:
-            for team, gf, ga in [
-                (r.home_team, r.home_score, r.away_score),
-                (r.away_team, r.away_score, r.home_score),
-            ]:
-                s = stats.setdefault(team, {
-                    "team": team, "played": 0, "w": 0, "d": 0, "l": 0,
-                    "gf": 0, "ga": 0, "pts": 0,
-                })
-                s["played"] += 1
-                s["gf"] += gf
-                s["ga"] += ga
-                if gf > ga:
-                    s["w"] += 1; s["pts"] += 3
-                elif gf < ga:
-                    s["l"] += 1
-                else:
-                    s["d"] += 1; s["pts"] += 1
-        table = sorted(stats.values(),
-                       key=lambda x: (-x["pts"], -(x["gf"] - x["ga"]), -x["gf"]))
-        for i, t in enumerate(table):
-            t["position"] = i + 1
-            t["gd"] = t["gf"] - t["ga"]
-        return table
+            total = r.home_score + r.away_score
+            total_goals += total
+            if r.home_score > 0 and r.away_score > 0:
+                btts += 1
+            if r.home_score > r.away_score:
+                winner = r.home_team
+            elif r.home_score < r.away_score:
+                winner = r.away_team
+            else:
+                winner = None
+            if winner == home: home_wins += 1
+            elif winner == away: away_wins += 1
+            else: draws += 1
+            items.append({
+                "id": r.id, "home_team": r.home_team, "away_team": r.away_team,
+                "home_score": r.home_score, "away_score": r.away_score,
+                "total_goals": total,
+                "btts": bool(r.home_score > 0 and r.away_score > 0),
+                "date": r.kickoff.isoformat() if r.kickoff else None,
+            })
+        played = len(items)
+        summary = {
+            "played": played,
+            "home_wins": home_wins,
+            "away_wins": away_wins,
+            "draws": draws,
+            "avg_total_goals": round(total_goals / played, 2) if played else 0,
+            "btts_count": btts,
+            "btts_percent": round(100 * btts / played) if played else 0,
+        }
+        return {"matches": items, "summary": summary}
 
     return {
         "form_home": form(m.home_team),
