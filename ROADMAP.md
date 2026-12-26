@@ -87,7 +87,7 @@ cat << 'EOF' > ROADMAP.md
 **Цель:** подготовить проект к росту и прод-деплою.
 
 1. **Rate limiting:** подключить `slowapi` на `/api/login`, `/api/register`, отправку сообщений и прогнозов.
-2. **Роутеры FastAPI:** разбить `main.py` на `routers/auth.py`, `routers/matches.py`, `routers/chat.py`, `routers/communities.py`, `routers/predictions.py`.
+2. **Роутеры FastAPI:** ✅ частично (`routers/health.py` — пример, новые фичи в `chat_extra.py`, `live_extra.py`, `security_extra.py`). Полный перенос старых эндпоинтов — ручная работа.
 3. **Alembic:** заменить ручной `migrate_db.py` на нормальные миграции.
 4. **Тесты:** ✅ Сделано (базовые smoke-тесты в `tests/test_smoke.py`).
 5. **Docker:** ✅ Сделано (`Dockerfile`, `docker-compose.yml`).

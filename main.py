@@ -1718,3 +1718,6 @@ except Exception:
 
 from security_extra import install_security
 install_security(app)
+
+from routers.health import router as health_router
+app.include_router(health_router)
