@@ -1,0 +1,13 @@
+
+#fz-live-box {
+  position: fixed; left: 18px; bottom: 18px; z-index: 9998;
+  background: #121824; color: #e6edf7; border: 1px solid #2a364d;
+  border-radius: 12px; padding: 10px 12px; min-width: 220px; max-width: 320px;
+  box-shadow: 0 6px 20px rgba(0,0,0,.4); font-size: 13px;
+}
+.fz-live-head { font-weight: 700; margin-bottom: 6px; color: #ff6b6b; }
+.fz-live-item { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; border-bottom: 1px solid #1f2a3d; }
+.fz-live-item:last-child { border-bottom: none; }
+.fz-live-score b { color: #6aa7ff; }
+.fz-live-min { color: #8b9bb4; font-size: 11px; margin-left: 8px; }
+.fz-live-empty { color: #8b9bb4; }

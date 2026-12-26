@@ -1666,3 +1666,6 @@ def manifest():
 app.mount("/", StaticFiles(directory="static", html=True), name="static")
 from chat_extra import router as chat_extra_router
 app.include_router(chat_extra_router)
+
+from live_extra import router as live_extra_router
+app.include_router(live_extra_router)

@@ -23,6 +23,7 @@ class User(Base):
 
 
 class Match(Base):
+    is_live = Column(Boolean, default=False)
     __tablename__ = "matches"
     id = Column(Integer, primary_key=True)
     external_id = Column(String(200), unique=True, nullable=True, index=True)
