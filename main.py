@@ -1669,3 +1669,47 @@ app.include_router(chat_extra_router)
 
 from live_extra import router as live_extra_router
 app.include_router(live_extra_router)
+
+
+# --- Авто-сообщения при синхронизации матчей ---
+_orig_sync_matches = sync_matches
+
+async def _wrapped_sync_matches():
+    from database import SessionLocal
+    from models import Match
+    db = SessionLocal()
+    before = {}
+    try:
+        for m in db.query(Match).all():
+            before[m.id] = (
+                getattr(m, "home_score", None),
+                getattr(m, "away_score", None),
+                getattr(m, "status", None),
+            )
+    finally:
+        db.close()
+
+    res = await _orig_sync_matches()
+
+    try:
+        from live_system import notify_score_change
+        db = SessionLocal()
+        try:
+            for m in db.query(Match).all():
+                if m.id in before:
+                    oh, oa, ost = before[m.id]
+                    await notify_score_change(db, m, oh, oa, ost)
+        finally:
+            db.close()
+    except Exception as e:
+        print("[SYSMSG] warn:", e)
+    return res
+
+# заменяем старую функцию в startup-хуках FastAPI
+try:
+    hooks = app.router.on_startup
+    for i, fn in enumerate(hooks):
+        if getattr(fn, "__name__", "") == "sync_matches":
+            hooks[i] = _wrapped_sync_matches
+except Exception:
+    pass

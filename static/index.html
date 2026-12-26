@@ -170,6 +170,30 @@
 
 
 
+
+<style id="fz-system-style">
+.fz-sys-msg {
+  background: rgba(106, 167, 255, 0.12) !important;
+  border-left: 3px solid #6aa7ff !important;
+  font-weight: 600;
+  text-align: center;
+  color: #cfe3ff;
+}
+</style>
+<script>
+(function(){
+  const obs = new MutationObserver(()=>{
+    document.querySelectorAll('.msg, .message').forEach(el=>{
+      const txt = el.innerText || '';
+      if (txt.startsWith('⚽ ГОЛ!') || txt.startsWith('🟢 Матч начался') || txt.startsWith('🏁 Матч завершён')) {
+        el.classList.add('fz-sys-msg');
+      }
+    });
+  });
+  obs.observe(document.body, {childList:true, subtree:true});
+})();
+</script>
+
 </body>
 
 </html>

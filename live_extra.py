@@ -88,10 +88,16 @@ async def update_score(match_id: int, request: Request, payload: dict = Body(...
     m = db.query(Match).filter(Match.id == match_id).first()
     if not m:
         raise HTTPException(status_code=404, detail="Match not found")
+    old_hs, old_as, old_st = getattr(m, 'home_score', None), getattr(m, 'away_score', None), getattr(m, 'status', None)
     for key, field in (("home_score","home_score"),("away_score","away_score"),("minute","minute"),("status","status"),("is_live","is_live")):
         if key in payload and hasattr(m, field):
             setattr(m, field, payload[key])
     db.commit()
+    try:
+        from live_system import notify_score_change
+        await notify_score_change(db, m, old_hs, old_as, old_st)
+    except Exception:
+        pass
     data = {"type": "live_update", "matches": live_list(db)}
     await hub.broadcast(data)
     return {"ok": True, "match": match_dict(m)}

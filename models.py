@@ -41,6 +41,7 @@ class Match(Base):
 
 
 class Message(Base):
+    is_system = Column(Boolean, default=False)
     reply_to_id = Column(Integer, ForeignKey('messages.id'), nullable=True)
     __tablename__ = "messages"
     id = Column(Integer, primary_key=True)
