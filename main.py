@@ -1,3 +1,5 @@
+from logging_config import logger, setup_logging
+setup_logging()
 import os
 from dotenv import load_dotenv
 load_dotenv()
@@ -69,15 +71,15 @@ def backup_db():
         for old in all_backups[:-10]:
             try: old.unlink()
             except Exception: pass
-        print(f"[BACKUP] {dest.name} (всего бэкапов: {min(len(all_backups), 10)})")
+        logger.info(f"[BACKUP] {dest.name} (всего бэкапов: {min(len(all_backups), 10)})")
     except Exception as e:
-        print(f"[BACKUP ERROR] {type(e).__name__}: {e}")
+        logger.info(f"[BACKUP ERROR] {type(e).__name__}: {e}")
 
 
 @app.on_event("startup")
 async def startup():
     if os.getenv("SECRET_KEY") == "dev-secret-change-me":
-        print("[WARN] SECRET_KEY не задан — используется дефолт. НЕ для продакшена!")
+        logger.info("[WARN] SECRET_KEY не задан — используется дефолт. НЕ для продакшена!")
     backup_db()
     seed.run()
     promote_admins()
@@ -95,7 +97,7 @@ def promote_admins():
                 changed = True
         if changed:
             db.commit()
-            print(f"[ADMIN] Повышены до админа: {names}")
+            logger.info(f"[ADMIN] Повышены до админа: {names}")
     finally:
         db.close()
 
@@ -256,7 +258,7 @@ async def sync_matches():
 
     if not isinstance(matches, list) or not matches:
         keys = list(payload.keys()) if isinstance(payload, dict) else type(payload).__name__
-        print(f"[SYNC] список матчей пуст. Ключи ответа: {keys}")
+        logger.info(f"[SYNC] список матчей пуст. Ключи ответа: {keys}")
         return
 
     db = SessionLocal()
@@ -348,9 +350,9 @@ async def sync_matches():
                     removed += 1
             if removed:
                 db.commit()
-                print(f"[SYNC] удалено демо-матчей без активности: {removed}")
+                logger.info(f"[SYNC] удалено демо-матчей без активности: {removed}")
 
-        print(f"[SYNC] получено: {len(matches)}; добавлено: {added}; обновлено: {updated}; пропущено дублей: {skipped}")
+        logger.info(f"[SYNC] получено: {len(matches)}; добавлено: {added}; обновлено: {updated}; пропущено дублей: {skipped}")
     finally:
         db.close()
 
@@ -360,7 +362,7 @@ async def periodic_sync():
         try:
             await sync_matches()
         except Exception as e:
-            print(f"[SYNC ERROR] {type(e).__name__}: {e}")
+            logger.info(f"[SYNC ERROR] {type(e).__name__}: {e}")
         await asyncio.sleep(120)
 
 
@@ -1702,7 +1704,7 @@ async def _wrapped_sync_matches():
         finally:
             db.close()
     except Exception as e:
-        print("[SYSMSG] warn:", e)
+        logger.info("[SYSMSG] warn:", e)
     return res
 
 # заменяем старую функцию в startup-хуках FastAPI

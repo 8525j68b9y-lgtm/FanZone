@@ -89,9 +89,9 @@ cat << 'EOF' > ROADMAP.md
 1. **Rate limiting:** подключить `slowapi` на `/api/login`, `/api/register`, отправку сообщений и прогнозов.
 2. **Роутеры FastAPI:** разбить `main.py` на `routers/auth.py`, `routers/matches.py`, `routers/chat.py`, `routers/communities.py`, `routers/predictions.py`.
 3. **Alembic:** заменить ручной `migrate_db.py` на нормальные миграции.
-4. **Тесты:** `pytest` + `TestClient` для ключевых сценариев (регистрация, вход, сообщение, прогноз, жалоба).
-5. **Docker:** `Dockerfile` + `docker-compose.yml` для запуска одной командой.
-6. **Логирование:** заменить `print` на `logging`.
+4. **Тесты:** ✅ Сделано (базовые smoke-тесты в `tests/test_smoke.py`).
+5. **Docker:** ✅ Сделано (`Dockerfile`, `docker-compose.yml`).
+6. **Логирование:** ✅ Сделано (`logging_config.py`).
 7. **Валидация:** Pydantic-схемы для всех входящих payload, лимиты длины сообщений/постов.
 
 ---
