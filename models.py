@@ -23,6 +23,10 @@ class User(Base):
     avatar_url = Column(String(500), default="")
 
 
+    avatar_frame = Column(String(50), default="")
+    nickname_color = Column(String(50), default="")
+    special_reaction = Column(String(50), default="")
+
 class Match(Base):
     is_live = Column(Boolean, default=False)
     __tablename__ = "matches"
@@ -304,3 +308,5 @@ class UserCosmetic(Base):
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
     code = Column(String(50), nullable=False)
     purchased_at = Column(DateTime, server_default=func.now())
+
+User.nickname_color = Column(String(50), default="")
