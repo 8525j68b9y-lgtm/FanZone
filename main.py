@@ -47,7 +47,7 @@ ALLOWED_AVATAR = {
 }
 MAX_AVATAR_SIZE = 2 * 1024 * 1024
 
-SPORTSCORE_URL = "https://sportscore.com/api/widget/matches/"
+SPORTSCORE_URL = "https://sportscore.com/api/v1/fixtures/"
 
 app = FastAPI(title="FanZone")
 app.add_middleware(
@@ -240,7 +240,7 @@ async def sync_matches():
     async with httpx.AsyncClient(timeout=15, headers={"User-Agent": "FanZone/1.0"}) as client:
         r = await client.get(
             SPORTSCORE_URL,
-            params={"sport": "football", "limit": 50, "src": "fanzone"},
+            params={"sport": "football", "limit": 200},
         )
         r.raise_for_status()
         data = r.json()
