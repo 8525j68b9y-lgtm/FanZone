@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from jose import jwt, JWTError
 from auth import get_db, SECRET, ALGORITHM
 from models import Match
+from schemas import ScoreUpdate
 
 router = APIRouter()
 
@@ -73,7 +74,7 @@ def get_live(db: Session = Depends(get_db)):
     return live_list(db)
 
 @router.post("/api/matches/{match_id}/score")
-async def update_score(match_id: int, request: Request, payload: dict = Body(...), db: Session = Depends(get_db)):
+async def update_score(match_id: int, request: Request, payload: ScoreUpdate, db: Session = Depends(get_db)):
     auth = request.headers.get("authorization", "") or ""
     if auth.startswith("Bearer "):
         try:
@@ -88,9 +89,10 @@ async def update_score(match_id: int, request: Request, payload: dict = Body(...
     old_as = getattr(m, "away_score", None)
     old_st = getattr(m, "status", None)
 
+    data = payload.model_dump(exclude_unset=True)
     for key, field in (("home_score","home_score"),("away_score","away_score"),("minute","minute"),("status","status"),("is_live","is_live")):
-        if key in payload and hasattr(m, field):
-            setattr(m, field, payload[key])
+        if key in data and hasattr(m, field):
+            setattr(m, field, data[key])
     db.commit()
     db.refresh(m)
 

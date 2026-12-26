@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from jose import jwt, JWTError
 from auth import get_db, SECRET, ALGORITHM, oauth2_scheme
 from models import User, Message, MessageReaction
+from schemas import ReactionIn, ReplyIn
 
 router = APIRouter()
 
@@ -20,10 +21,11 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
     return user
 
 @router.post("/api/messages/{message_id}/react")
-def toggle_reaction(message_id: int, emoji: str = Body(..., embed=True), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def toggle_reaction(message_id: int, payload: ReactionIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     msg = db.query(Message).filter(Message.id == message_id).first()
     if not msg:
         raise HTTPException(status_code=404, detail="Message not found")
+    emoji = payload.emoji
     existing = db.query(MessageReaction).filter_by(message_id=message_id, user_id=user.id, emoji=emoji).first()
     if existing:
         db.delete(existing)
@@ -42,13 +44,12 @@ def get_reactions(message_id: int, db: Session = Depends(get_db)):
     return [{"emoji": k, "count": v} for k, v in counts.items()]
 
 @router.post("/api/messages/{message_id}/reply")
-def reply_message(message_id: int, payload: dict = Body(...), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def reply_message(message_id: int, payload: ReplyIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     parent = db.query(Message).filter(Message.id == message_id).first()
     if not parent:
         raise HTTPException(status_code=404, detail="Parent message not found")
-    text = payload.get("content") or payload.get("text") or ""
-    if not text.strip():
-        raise HTTPException(status_code=400, detail="Empty reply")
+    text = payload.content
+
     kwargs = {
         "text": text,
         "user_id": user.id,

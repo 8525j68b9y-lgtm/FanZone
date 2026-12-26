@@ -92,7 +92,7 @@ cat << 'EOF' > ROADMAP.md
 4. **Тесты:** ✅ Сделано (базовые smoke-тесты в `tests/test_smoke.py`).
 5. **Docker:** ✅ Сделано (`Dockerfile`, `docker-compose.yml`).
 6. **Логирование:** ✅ Сделано (`logging_config.py`).
-7. **Валидация:** Pydantic-схемы для всех входящих payload, лимиты длины сообщений/постов.
+7. **Валидация:** ✅ Сделано для новых эндпоинтов (`schemas.py`: ScoreUpdate, ReactionIn, ReplyIn). Старые эндпоинты в `main.py` уже используют Pydantic-модели.
 
 ---
 
