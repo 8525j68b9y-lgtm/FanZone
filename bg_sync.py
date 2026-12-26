@@ -12,6 +12,17 @@ async def _loop():
             if fn:
                 await fn()
                 logger.info("[BG SYNC] матчи обновлены")
+            try:
+                from database import SessionLocal
+                from achievements_extra import check_all_users
+                db = SessionLocal()
+                try:
+                    n = check_all_users(db)
+                    if n: logger.info(f"[ACH] выдано достижений: {n}")
+                finally:
+                    db.close()
+            except Exception as e:
+                logger.info(f"[ACH] ошибка: {e}")
         except Exception as e:
             logger.info(f"[BG SYNC] ошибка: {e}")
 

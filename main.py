@@ -1727,3 +1727,6 @@ app.include_router(community_extra_router)
 
 from bg_sync import start_bg_sync
 app.add_event_handler('startup', start_bg_sync)
+
+from achievements_extra import router as achievements_extra_router
+app.include_router(achievements_extra_router)

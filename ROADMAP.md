@@ -112,3 +112,6 @@ pip install -r requirements.txt
 python migrate_db.py
 python seed.py
 uvicorn main:app --reload
+
+## ✅ Недавно сделано
+- Авто-выдача ачивок: `achievements_extra.py` (first_message, first_prediction, exact_score, streak_7, streak_30, first_post, first_like, reputation_100). Эндпоинты: `/api/achievements/me`, `/api/achievements`, `/api/achievements/check`. Фоновая проверка раз в 30 сек.

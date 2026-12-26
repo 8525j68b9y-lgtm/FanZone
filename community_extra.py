@@ -108,6 +108,11 @@ def _checkin(db: Session, user: User):
 @router.post("/api/streak/checkin")
 def streak_checkin(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     st, updated = _checkin(db, user)
+    try:
+        from achievements_extra import check_user
+        check_user(db, user.id)
+    except Exception:
+        pass
     return {
         "updated": updated,
         "current_streak": st.current_streak,
