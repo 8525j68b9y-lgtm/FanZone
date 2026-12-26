@@ -296,3 +296,11 @@ class PollVote(Base):
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
     option_index = Column(Integer, nullable=False)
     created_at = Column(DateTime, server_default=func.now())
+
+class UserCosmetic(Base):
+    __tablename__ = "user_cosmetics"
+    __table_args__ = (UniqueConstraint("user_id", "code", name="uq_user_cosmetic"),)
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    code = Column(String(50), nullable=False)
+    purchased_at = Column(DateTime, server_default=func.now())

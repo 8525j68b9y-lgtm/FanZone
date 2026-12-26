@@ -2166,6 +2166,82 @@ def profile(user_id: int, db: Session = Depends(get_db)):
     }
 
 
+
+
+# ---------- косметика (трата кармы) ----------
+COSMETIC_CATALOG = {
+    "frame_gold":   {"slot": "avatar_frame",     "value": "gold",     "name": "Золотая рамка",   "price": 50},
+    "frame_fire":   {"slot": "avatar_frame",     "value": "fire",     "name": "Огненная рамка",  "price": 80},
+    "nick_red":     {"slot": "nickname_color",   "value": "#e53935",  "name": "Красный ник",    "price": 30},
+    "nick_gold":    {"slot": "nickname_color",   "value": "#f9a825",  "name": "Золотой ник",    "price": 60},
+    "react_goat":   {"slot": "special_reaction", "value": "🐐",       "name": "Реакция 🐐",      "price": 40},
+    "react_crown":  {"slot": "special_reaction", "value": "👑",       "name": "Реакция 👑",      "price": 70},
+}
+
+def _user_cosmetics(user, db):
+    from models import UserCosmetic
+    return {c.code for c in db.query(UserCosmetic).filter(UserCosmetic.user_id == user.id).all()}
+
+@app.get("/api/cosmetics/catalog")
+def cosmetics_catalog(user: Optional[User] = Depends(get_current_user_optional),
+                      db: Session = Depends(get_db)):
+    owned = _user_cosmetics(user, db) if user else set()
+    out = []
+    for code, meta in COSMETIC_CATALOG.items():
+        out.append({
+            "code": code, "slot": meta["slot"], "value": meta["value"],
+            "name": meta["name"], "price": meta["price"],
+            "owned": code in owned,
+            "equipped": bool(user and getattr(user, meta["slot"], "") == meta["value"]),
+        })
+    return {"catalog": out, "reputation": user.reputation if user else 0}
+
+
+@app.post("/api/cosmetics/{code}/buy")
+def buy_cosmetic(code: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    from models import UserCosmetic
+    if is_user_banned(user, db):
+        raise HTTPException(403, "Вы забанены")
+    if code not in COSMETIC_CATALOG:
+        raise HTTPException(404, "Такой косметики нет")
+    meta = COSMETIC_CATALOG[code]
+    if db.query(UserCosmetic).filter(
+        UserCosmetic.user_id == user.id, UserCosmetic.code == code
+    ).first():
+        raise HTTPException(400, "Уже куплено")
+    if (user.reputation or 0) < meta["price"]:
+        raise HTTPException(400, "Не хватает репутации (нужно " + str(meta["price"]) + ")")
+    user.reputation -= meta["price"]
+    db.add(UserCosmetic(user_id=user.id, code=code))
+    setattr(user, meta["slot"], meta["value"])
+    db.commit()
+    return {"ok": True, "code": code, "reputation": user.reputation,
+            "equipped_slot": meta["slot"], "equipped_value": meta["value"]}
+
+
+@app.post("/api/cosmetics/{code}/equip")
+def equip_cosmetic(code: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    from models import UserCosmetic
+    if code not in COSMETIC_CATALOG:
+        raise HTTPException(404, "Такой косметики нет")
+    if not db.query(UserCosmetic).filter(
+        UserCosmetic.user_id == user.id, UserCosmetic.code == code
+    ).first():
+        raise HTTPException(403, "Сначала купи")
+    meta = COSMETIC_CATALOG[code]
+    setattr(user, meta["slot"], meta["value"])
+    db.commit()
+    return {"ok": True, "equipped_slot": meta["slot"], "equipped_value": meta["value"]}
+
+
+@app.post("/api/cosmetics/unequip/{slot}")
+def unequip_cosmetic(slot: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    if slot not in ("avatar_frame", "nickname_color", "special_reaction"):
+        raise HTTPException(400, "Неверный слот")
+    setattr(user, slot, "")
+    db.commit()
+    return {"ok": True}
+
 # ---------- PWA ----------
 @app.get("/sw.js")
 def service_worker():
