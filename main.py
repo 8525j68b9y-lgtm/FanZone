@@ -1713,3 +1713,6 @@ try:
             hooks[i] = _wrapped_sync_matches
 except Exception:
     pass
+
+from security_extra import install_security
+install_security(app)
