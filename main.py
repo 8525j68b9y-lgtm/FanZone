@@ -985,6 +985,38 @@ def match_stats(match_id: int, db: Session = Depends(get_db)):
         }
         return {"matches": items, "summary": summary}
 
+    def league_table(league: str):
+        if not league:
+            return []
+        rows = db.query(Match).filter(
+            Match.status == "finished", Match.league == league,
+        ).all()
+        stats = {}
+        for r in rows:
+            for team, gf, ga in [
+                (r.home_team, r.home_score, r.away_score),
+                (r.away_team, r.away_score, r.home_score),
+            ]:
+                s = stats.setdefault(team, {
+                    "team": team, "played": 0, "w": 0, "d": 0, "l": 0,
+                    "gf": 0, "ga": 0, "pts": 0,
+                })
+                s["played"] += 1
+                s["gf"] += gf
+                s["ga"] += ga
+                if gf > ga:
+                    s["w"] += 1; s["pts"] += 3
+                elif gf < ga:
+                    s["l"] += 1
+                else:
+                    s["d"] += 1; s["pts"] += 1
+        table = sorted(stats.values(),
+                       key=lambda x: (-x["pts"], -(x["gf"] - x["ga"]), -x["gf"]))
+        for i, t in enumerate(table):
+            t["position"] = i + 1
+            t["gd"] = t["gf"] - t["ga"]
+        return table
+
     return {
         "form_home": form(m.home_team),
         "form_away": form(m.away_team),
