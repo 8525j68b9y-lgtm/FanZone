@@ -222,3 +222,21 @@ class UserStreak(Base):
     longest_streak = Column(Integer, default=0)
     reputation = Column(Integer, default=0)
     last_active_date = Column(String, default="")
+
+class MatchStats(Base):
+    __tablename__ = "match_stats"
+    id = Column(Integer, primary_key=True, index=True)
+    match_id = Column(Integer, ForeignKey("matches.id"), unique=True, nullable=False, index=True)
+    shots_home = Column(Integer, default=0)
+    shots_away = Column(Integer, default=0)
+    shots_on_target_home = Column(Integer, default=0)
+    shots_on_target_away = Column(Integer, default=0)
+    possession_home = Column(Integer, default=0)
+    possession_away = Column(Integer, default=0)
+    corners_home = Column(Integer, default=0)
+    corners_away = Column(Integer, default=0)
+    yellow_home = Column(Integer, default=0)
+    yellow_away = Column(Integer, default=0)
+    red_home = Column(Integer, default=0)
+    red_away = Column(Integer, default=0)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

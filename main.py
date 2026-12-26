@@ -889,6 +889,14 @@ def get_match(match_id: int, db: Session = Depends(get_db)):
     return serialize_match(m)
 
 
+
+def _match_stats_dict(m, db):
+    from models import MatchStats
+    s = db.query(MatchStats).filter(MatchStats.match_id == m.id).first()
+    if not s:
+        return {"available": False, "shots_home": 0, "shots_away": 0, "shots_on_target_home": 0, "shots_on_target_away": 0, "possession_home": 0, "possession_away": 0, "corners_home": 0, "corners_away": 0, "yellow_home": 0, "yellow_away": 0, "red_home": 0, "red_away": 0}
+    return {"available": True, "shots_home": s.shots_home or 0, "shots_away": s.shots_away or 0, "shots_on_target_home": s.shots_on_target_home or 0, "shots_on_target_away": s.shots_on_target_away or 0, "possession_home": s.possession_home or 0, "possession_away": s.possession_away or 0, "corners_home": s.corners_home or 0, "corners_away": s.corners_away or 0, "yellow_home": s.yellow_home or 0, "yellow_away": s.yellow_away or 0, "red_home": s.red_home or 0, "red_away": s.red_away or 0}
+
 @app.get("/api/matches/{match_id}/stats")
 def match_stats(match_id: int, db: Session = Depends(get_db)):
     m = db.query(Match).get(match_id)
@@ -969,8 +977,26 @@ def match_stats(match_id: int, db: Session = Depends(get_db)):
         "form_away": form(m.away_team),
         "h2h": h2h(m.home_team, m.away_team),
         "table": league_table(m.league),
+        "stats": _match_stats_dict(m, db),
     }
 
+
+
+@app.post("/api/admin/matches/{match_id}/stats")
+def set_match_stats(match_id: int, data: dict, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    from models import MatchStats
+    m = db.query(Match).get(match_id)
+    if not m:
+        raise HTTPException(404, "Матч не найден")
+    s = db.query(MatchStats).filter(MatchStats.match_id == match_id).first()
+    if not s:
+        s = MatchStats(match_id=match_id)
+        db.add(s)
+    for f in ["shots_home", "shots_away", "shots_on_target_home", "shots_on_target_away", "possession_home", "possession_away", "corners_home", "corners_away", "yellow_home", "yellow_away", "red_home", "red_away"]:
+        if f in data:
+            setattr(s, f, int(data[f]))
+    db.commit()
+    return {"ok": True, "match_id": match_id}
 
 @app.get("/api/matches/{match_id}/messages")
 def match_messages(match_id: int, limit: int = Query(50, le=200),
@@ -1726,7 +1752,9 @@ from community_extra import router as community_extra_router
 app.include_router(community_extra_router)
 
 from bg_sync import start_bg_sync
-app.add_event_handler('startup', start_bg_sync)
+@app.on_event("startup")
+async def _start_bg_sync():
+    await start_bg_sync()
 
 from achievements_extra import router as achievements_extra_router
 app.include_router(achievements_extra_router)
