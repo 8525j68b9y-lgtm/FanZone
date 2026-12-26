@@ -309,4 +309,3 @@ class UserCosmetic(Base):
     code = Column(String(50), nullable=False)
     purchased_at = Column(DateTime, server_default=func.now())
 
-User.nickname_color = Column(String(50), default="")
