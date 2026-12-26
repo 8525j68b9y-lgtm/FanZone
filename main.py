@@ -50,17 +50,57 @@ MAX_AVATAR_SIZE = 2 * 1024 * 1024
 SPORTSCORE_URL = "https://sportscore.com/api/v1/fixtures/"
 
 # Белый список популярных лиг (как на soccer365.ru)
-TOP_LEAGUES_V2 = [
-    "premier league", "la liga", "primera", "serie a", "bundesliga", "ligue 1",
-    "champions league", "europa league", "conference league",
-    "championship", "premier liga", "russian premier league", "russian cup",
-    "кубок россии", "eredivisie", "primeira liga", "super lig", "pro league",
-    "scottish premiership", "austrian bundesliga", "swiss super league",
-    "greek super league", "danish superliga", "norwegian eliteserien",
-    "swedish allsvenskan", "polish ekstraklasa", "czech first league",
-    "ukrainian premier league", "mls", "brasileirao", "saudi pro league",
-    "liga mx", "primera division", "segunda division",
-]
+TOP_COUNTRIES = {
+    "english", "england", "spanish", "spain", "italian", "italy",
+    "german", "germany", "french", "france", "dutch", "netherlands",
+    "portuguese", "portugal", "turkish", "turkey", "russian", "russia",
+    "belgian", "belgium", "scottish", "scotland", "austrian", "austria",
+    "swiss", "switzerland", "greek", "greece", "danish", "denmark",
+    "norwegian", "norway", "swedish", "sweden", "polish", "poland",
+    "czech", "czechia", "ukrainian", "ukraine", "brazilian", "brazil",
+    "saudi", "mexican", "mexico", "american", "usa", "mls",
+    "argentinian", "argentina", "uefa", "european",
+}
+
+AMBIGUOUS_SUFFIXES = {
+    "premier league", "championship", "pro league", "super league",
+    "super lig", "premier liga", "primera division", "serie a",
+    "bundesliga", "ligue 1", "first league",
+}
+
+UNAMBIGUOUS_LEAGUES = {
+    "la liga", "eredivisie", "primeira liga", "champions league",
+    "europa league", "conference league", "mls", "brasileirao",
+    "liga mx", "ekstraklasa", "allsvenskan", "eliteserien",
+    "superliga", "premiership",
+}
+
+BAD_WORDS = (
+    "youth", "u23", "u22", "u21", "u20", "u19", "u18", "u17", "u16",
+    "women", " w)", "(w)", "cup", "shield", "trophy", "reserve", "b team",
+    "amateur", "friendly",
+)
+
+def _is_top_league(league):
+    lg = (league or "").lower().strip()
+    if not lg:
+        return False
+    for bad in BAD_WORDS:
+        if bad in lg:
+            return False
+    for kw in UNAMBIGUOUS_LEAGUES:
+        if kw in lg:
+            return True
+    for suf in AMBIGUOUS_SUFFIXES:
+        if suf in lg:
+            if lg == suf:
+                return True
+            for c in TOP_COUNTRIES:
+                if c in lg:
+                    return True
+            return False
+    return False
+
 
 
 app = FastAPI(title="FanZone")
@@ -885,6 +925,7 @@ def serialize_match(m: Match):
         "status": m.status, "minute": m.minute,
         "kickoff": m.kickoff.isoformat() if m.kickoff else None,
         "story": m.story or "",
+        "is_top": _is_top_league(m.league),
     }
 
 
@@ -893,7 +934,7 @@ def list_matches(db: Session = Depends(get_db)):
     settle_predictions(db)
     rows = db.query(Match).order_by(Match.kickoff).all()
     def _is_top(m):
-        return any(kw in (m.league or "").lower() for kw in TOP_LEAGUES_V2)
+        return _is_top_league(m.league)
     rows = sorted(rows, key=lambda m: (0 if _is_top(m) else 1, m.kickoff or datetime.max))
     return [serialize_match(m) for m in rows]
 

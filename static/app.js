@@ -256,7 +256,7 @@ async function loadMatches() {
 
     let filtered;
     if (state.filter === "top") {
-        filtered = list.filter(m => isTopLeague(m.league));
+        filtered = list.filter(m => m.is_top);
     } else if (state.filter === "club") {
         const club = (state.user && state.user.favorite_club || "").toLowerCase().trim();
         if (!club) {
