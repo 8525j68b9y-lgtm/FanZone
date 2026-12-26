@@ -1,0 +1,11 @@
+
+.fz-react-bar { display: flex; gap: 4px; margin-top: 4px; flex-wrap: wrap; }
+.fz-react-btn {
+  background: #1a2233; border: 1px solid #2b3850; color: #cbd5e1;
+  border-radius: 12px; padding: 2px 7px; font-size: 12px; cursor: pointer;
+}
+.fz-react-btn:hover { border-color: #6aa7ff; }
+.fz-react-pill {
+  background: #24334d; color: #6aa7ff; border-radius: 12px;
+  padding: 2px 7px; font-size: 12px; margin-right: 4px;
+}

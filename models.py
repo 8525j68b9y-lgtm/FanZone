@@ -40,6 +40,7 @@ class Match(Base):
 
 
 class Message(Base):
+    reply_to_id = Column(Integer, ForeignKey('messages.id'), nullable=True)
     __tablename__ = "messages"
     id = Column(Integer, primary_key=True)
     match_id = Column(Integer, ForeignKey("matches.id"), nullable=False)
@@ -185,3 +186,11 @@ class Notification(Base):
     link = Column(String(300), default="")
     is_read = Column(Boolean, default=False)
     created_at = Column(DateTime, server_default=func.now())
+
+class MessageReaction(Base):
+    __tablename__ = "message_reactions"
+    __table_args__ = (UniqueConstraint("message_id", "user_id", "emoji", name="uq_msg_user_emoji"),)
+    id = Column(Integer, primary_key=True, index=True)
+    message_id = Column(Integer, ForeignKey("messages.id", ondelete="CASCADE"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    emoji = Column(String, nullable=False)
