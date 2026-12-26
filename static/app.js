@@ -662,8 +662,12 @@ async function loadStats(matchId) {
         const data = await api(`/api/matches/${matchId}/stats`);
         const match = state.currentMatchData;
 
-        const formHomeHtml = renderForm(data.form_home, match.home_team);
-        const formAwayHtml = renderForm(data.form_away, match.away_team);
+        const __fh = data.form_home;
+        const __formArrH = Array.isArray(__fh) ? __fh : (__fh && __fh.matches) || [];
+        const formHomeHtml = renderForm(__formArrH, match.home_team);
+        const __fa = data.form_away;
+        const __formArrA = Array.isArray(__fa) ? __fa : (__fa && __fa.matches) || [];
+        const formAwayHtml = renderForm(__formArrA, match.away_team);
 
         const h2hHtml = data.h2h.length ? data.h2h.map(h => `
       <div class="h2h-item">

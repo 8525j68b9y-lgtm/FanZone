@@ -1302,3 +1302,78 @@ main {
 .follow-btn {
     margin: 10px 0 6px;
 }
+
+/* ---------- расширенная статистика и события матча ---------- */
+.match-extra-card {
+    background: #1a2029;
+    border-radius: 12px;
+    padding: 16px;
+    margin: 12px 0;
+}
+.match-extra-card h3 {
+    margin: 0 0 12px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #e6edf3;
+}
+.stat-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+}
+.stat-num {
+    min-width: 40px;
+    text-align: center;
+    font-weight: 600;
+    color: #e6edf3;
+    font-size: 13px;
+}
+.stat-bar-wrap {
+    flex: 1;
+}
+.stat-label {
+    font-size: 12px;
+    color: #8b949e;
+    margin-bottom: 4px;
+    text-align: center;
+}
+.stat-bar {
+    display: flex;
+    height: 6px;
+    border-radius: 3px;
+    overflow: hidden;
+    background: #21262d;
+}
+.stat-bar-home { background: #3fb950; transition: width .3s; }
+.stat-bar-away { background: #f85149; transition: width .3s; }
+.events-timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.event-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    background: #21262d;
+    border-radius: 8px;
+    border-left: 3px solid #30363d;
+}
+.event-goal   { border-left-color: #3fb950; }
+.event-yellow { border-left-color: #f9a825; }
+.event-red    { border-left-color: #f85149; }
+.event-sub    { border-left-color: #58a6ff; }
+.event-injury { border-left-color: #db61a2; }
+.event-minute {
+    min-width: 36px;
+    font-weight: 600;
+    color: #8b949e;
+    font-size: 13px;
+}
+.event-icon { font-size: 18px; }
+.event-body { flex: 1; }
+.event-player { font-weight: 600; color: #e6edf3; font-size: 13px; }
+.event-team { font-size: 11px; color: #8b949e; margin-top: 2px; }
+.event-detail { font-size: 11px; color: #6e7681; margin-top: 2px; }
