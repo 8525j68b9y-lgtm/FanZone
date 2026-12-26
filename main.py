@@ -1237,6 +1237,102 @@ def prediction_stats(match_id: int, db: Session = Depends(get_db)):
     }
 
 
+
+
+# ---------- прогнозы на статистику ----------
+def settle_stat_predictions(db):
+    from models import Match, MatchStats, StatPrediction
+    rows = db.query(StatPrediction).filter(StatPrediction.scored == False).all()
+    changed = False
+    for p in rows:
+        m = db.query(Match).get(p.match_id)
+        if not m or m.status != "finished":
+            continue
+        correct = None
+        if p.market == "btts":
+            correct = (m.home_score > 0 and m.away_score > 0) == p.prediction
+        elif p.market == "total_over_2_5":
+            correct = (m.home_score + m.away_score > 2.5) == p.prediction
+        elif p.market == "corners_over_9_5":
+            s = db.query(MatchStats).filter(MatchStats.match_id == m.id).first()
+            if s and ((s.corners_home or 0) + (s.corners_away or 0)) > 0:
+                correct = ((s.corners_home or 0) + (s.corners_away or 0) > 9.5) == p.prediction
+        elif p.market == "cards_over_3_5":
+            s = db.query(MatchStats).filter(MatchStats.match_id == m.id).first()
+            if s:
+                tc = (s.yellow_home or 0) + (s.yellow_away or 0) + (s.red_home or 0) + (s.red_away or 0)
+                if tc > 0:
+                    correct = (tc > 3.5) == p.prediction
+        if correct is not None:
+            p.points = 3 if correct else 0
+            p.scored = True
+            changed = True
+    if changed:
+        db.commit()
+
+
+@app.post("/api/matches/{match_id}/stat-prediction")
+def save_stat_prediction(match_id: int, data: dict,
+                          user: User = Depends(get_current_user),
+                          db: Session = Depends(get_db)):
+    from models import StatPrediction
+    if not user.is_verified:
+        raise HTTPException(403, "Подтвердите email")
+    if is_user_banned(user, db):
+        raise HTTPException(403, "Вы забанены")
+    m = db.query(Match).get(match_id)
+    if not m:
+        raise HTTPException(404, "Матч не найден")
+    if m.status == "finished":
+        raise HTTPException(400, "Матч завершён")
+    market = (data.get("market") or "").strip().lower()
+    if market not in ("btts", "total_over_2_5", "corners_over_9_5", "cards_over_3_5"):
+        raise HTTPException(400, "market: btts | total_over_2_5 | corners_over_9_5 | cards_over_3_5")
+    if "prediction" not in data or not isinstance(data["prediction"], bool):
+        raise HTTPException(400, "prediction: true или false")
+    pred = data["prediction"]
+    p = db.query(StatPrediction).filter(
+        StatPrediction.user_id == user.id,
+        StatPrediction.match_id == match_id,
+        StatPrediction.market == market
+    ).first()
+    if p:
+        p.prediction = pred
+    else:
+        p = StatPrediction(user_id=user.id, match_id=match_id, market=market, prediction=pred)
+        db.add(p)
+    db.commit()
+    return {"ok": True, "market": market, "prediction": pred}
+
+
+@app.get("/api/matches/{match_id}/stat-predictions/me")
+def my_stat_predictions(match_id: int, user: User = Depends(get_current_user),
+                         db: Session = Depends(get_db)):
+    from models import StatPrediction
+    settle_stat_predictions(db)
+    rows = db.query(StatPrediction).filter(
+        StatPrediction.user_id == user.id,
+        StatPrediction.match_id == match_id
+    ).all()
+    return {r.market: {"prediction": bool(r.prediction), "points": r.points, "scored": bool(r.scored)}
+            for r in rows}
+
+
+@app.get("/api/matches/{match_id}/stat-predictions/summary")
+def stat_predictions_summary(match_id: int, db: Session = Depends(get_db)):
+    from models import StatPrediction
+    settle_stat_predictions(db)
+    rows = db.query(StatPrediction).filter(StatPrediction.match_id == match_id).all()
+    by_market = {}
+    for r in rows:
+        mm = by_market.setdefault(r.market, {"yes": 0, "no": 0, "total": 0})
+        if r.prediction:
+            mm["yes"] += 1
+        else:
+            mm["no"] += 1
+        mm["total"] += 1
+    return by_market
+
 # ---------- голосование ----------
 @app.post("/api/matches/{match_id}/vote")
 def save_vote(match_id: int, data: VoteIn,

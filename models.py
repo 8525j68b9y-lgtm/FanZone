@@ -251,3 +251,15 @@ class MatchEvent(Base):
     player = Column(String(100), default="")
     detail = Column(String(200), default="")
     created_at = Column(DateTime, default=datetime.utcnow)
+
+class StatPrediction(Base):
+    __tablename__ = "stat_predictions"
+    __table_args__ = (UniqueConstraint("user_id", "match_id", "market", name="uq_stat_pred"),)
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    match_id = Column(Integer, ForeignKey("matches.id"), nullable=False, index=True)
+    market = Column(String(40), nullable=False)
+    prediction = Column(Boolean, nullable=False)
+    points = Column(Integer, default=0)
+    scored = Column(Boolean, default=False)
+    created_at = Column(DateTime, server_default=func.now())
