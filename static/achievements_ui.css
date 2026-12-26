@@ -1,0 +1,34 @@
+
+.fz-ach-section {
+  margin: 12px 0; padding: 12px; background: #121824;
+  border: 1px solid #2a364d; border-radius: 12px;
+}
+.fz-ach-title {
+  font-size: 14px; font-weight: 700; color: #e6edf7; margin-bottom: 10px;
+  display: flex; align-items: center; gap: 6px;
+}
+.fz-ach-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+}
+.fz-ach-tile {
+  background: #1a2233; border: 1px solid #2b3850; border-radius: 10px;
+  padding: 10px; text-align: center; transition: all .15s;
+}
+.fz-ach-tile.unlocked { border-color: #6aa7ff; box-shadow: 0 0 0 1px rgba(106,167,255,.2); }
+.fz-ach-tile.locked { opacity: .5; filter: grayscale(1); }
+.fz-ach-icon { font-size: 26px; margin-bottom: 6px; }
+.fz-ach-name { font-size: 12px; color: #e6edf7; font-weight: 600; }
+.fz-ach-desc { font-size: 11px; color: #8b9bb4; margin-top: 3px; }
+.fz-ach-count { font-size: 11px; color: #6aa7ff; margin-left: 8px; }
+.fz-ach-progress {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+}
+.fz-ach-bar {
+  flex: 1; height: 6px; background: #0d1320; border-radius: 6px; overflow: hidden;
+}
+.fz-ach-bar-fill {
+  height: 100%; background: linear-gradient(90deg, #6aa7ff, #22c55e);
+  transition: width .4s ease;
+}
+.fz-ach-pct { font-size: 11px; color: #8b9bb4; }
