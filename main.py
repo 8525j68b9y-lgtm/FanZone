@@ -49,6 +49,20 @@ MAX_AVATAR_SIZE = 2 * 1024 * 1024
 
 SPORTSCORE_URL = "https://sportscore.com/api/v1/fixtures/"
 
+# Белый список популярных лиг (как на soccer365.ru)
+TOP_LEAGUES_V2 = [
+    "premier league", "la liga", "primera", "serie a", "bundesliga", "ligue 1",
+    "champions league", "europa league", "conference league",
+    "championship", "premier liga", "russian premier league", "russian cup",
+    "кубок россии", "eredivisie", "primeira liga", "super lig", "pro league",
+    "scottish premiership", "austrian bundesliga", "swiss super league",
+    "greek super league", "danish superliga", "norwegian eliteserien",
+    "swedish allsvenskan", "polish ekstraklasa", "czech first league",
+    "ukrainian premier league", "mls", "brasileirao", "saudi pro league",
+    "liga mx", "primera division", "segunda division",
+]
+
+
 app = FastAPI(title="FanZone")
 app.add_middleware(
     CORSMiddleware,
@@ -878,6 +892,9 @@ def serialize_match(m: Match):
 def list_matches(db: Session = Depends(get_db)):
     settle_predictions(db)
     rows = db.query(Match).order_by(Match.kickoff).all()
+    def _is_top(m):
+        return any(kw in (m.league or "").lower() for kw in TOP_LEAGUES_V2)
+    rows = sorted(rows, key=lambda m: (0 if _is_top(m) else 1, m.kickoff or datetime.max))
     return [serialize_match(m) for m in rows]
 
 
