@@ -1,3 +1,6 @@
+import os
+from dotenv import load_dotenv
+load_dotenv()
 import json
 import os
 import secrets
@@ -47,7 +50,7 @@ SPORTSCORE_URL = "https://sportscore.com/api/widget/matches/"
 app = FastAPI(title="FanZone")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], allow_methods=["*"], allow_headers=["*"],
+    allow_origins=os.getenv("ALLOWED_ORIGINS", "http://127.0.0.1:8000").split(","), allow_methods=["*"], allow_headers=["*"],
 )
 
 
@@ -73,7 +76,7 @@ def backup_db():
 
 @app.on_event("startup")
 async def startup():
-    if os.getenv("SECRET_KEY", "dev-secret-change-me") == "dev-secret-change-me":
+    if os.getenv("SECRET_KEY") == "dev-secret-change-me":
         print("[WARN] SECRET_KEY не задан — используется дефолт. НЕ для продакшена!")
     backup_db()
     seed.run()
@@ -462,7 +465,7 @@ def get_current_user_optional(authorization: Optional[str] = Header(None),
     if not token:
         return None
     try:
-        payload = jwt.decode(token, os.getenv("SECRET_KEY", "dev-secret-change-me"),
+        payload = jwt.decode(token, os.getenv("SECRET_KEY"),
                              algorithms=["HS256"])
         user_id = int(payload["sub"])
     except Exception:
@@ -1347,7 +1350,7 @@ _last_msg_time: dict = {}
 @app.websocket("/ws/chat/{match_id}")
 async def chat_ws(ws: WebSocket, match_id: int, token: str = Query(...)):
     try:
-        payload = jwt.decode(token, os.getenv("SECRET_KEY", "dev-secret-change-me"),
+        payload = jwt.decode(token, os.getenv("SECRET_KEY"),
                              algorithms=["HS256"])
         user_id = int(payload["sub"])
     except Exception:

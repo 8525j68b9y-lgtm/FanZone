@@ -1,3 +1,5 @@
+from dotenv import load_dotenv
+load_dotenv()
 import os
 from datetime import datetime, timedelta
 from jose import jwt, JWTError
@@ -8,7 +10,7 @@ from sqlalchemy.orm import Session
 from database import SessionLocal
 from models import User
 
-SECRET = os.getenv("SECRET_KEY", "dev-secret-change-me")
+SECRET = os.getenv("SECRET_KEY")
 ALGORITHM = "HS256"
 EXPIRE_MINUTES = 60 * 24 * 7
 
