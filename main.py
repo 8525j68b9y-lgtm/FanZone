@@ -336,24 +336,47 @@ def make_story(home: str, away: str, hs: int, as_: int) -> str:
 
 
 async def sync_matches():
+    async def _fetch(client, params):
+        try:
+            r = await client.get(SPORTSCORE_URL, params=params)
+            r.raise_for_status()
+            data = r.json()
+        except Exception as e:
+            logger.info(f"[SYNC] {params.get('status','all')} fetch error: {e}")
+            return []
+        payload = data
+        if isinstance(data, dict) and isinstance(data.get("data"), dict):
+            payload = data["data"]
+        if isinstance(payload, dict):
+            for key in ("fixtures", "matches", "events", "games", "results"):
+                if isinstance(payload.get(key), list):
+                    return payload[key]
+        elif isinstance(payload, list):
+            return payload
+        return []
+
     async with httpx.AsyncClient(timeout=15, headers={"User-Agent": "FanZone/1.0"}) as client:
-        r = await client.get(
-            SPORTSCORE_URL,
-            params={"sport": "football", "limit": 500},
-        )
-        r.raise_for_status()
-        data = r.json()
+        base = await _fetch(client, {"sport": "football", "limit": 500})
+        live = await _fetch(client, {"sport": "football", "status": "live", "limit": 200})
 
-    payload = data
-    if isinstance(data, dict) and isinstance(data.get("data"), dict):
-        payload = data["data"]
+    # Объединяем: сначала base, затем live (live перезаписывает, если тот же матч)
+    combined = {}
+    for m in base:
+        if not isinstance(m, dict):
+            continue
+        key = (str(m.get("home") or ""), str(m.get("away") or ""), str(m.get("time") or ""))
+        combined[key] = m
+    for m in live:
+        if not isinstance(m, dict):
+            continue
+        key = (str(m.get("home") or ""), str(m.get("away") or ""), str(m.get("time") or ""))
+        combined[key] = m
 
-    matches = []
-    if isinstance(payload, dict):
-        for key in ("matches", "events", "games", "results"):
-            if isinstance(payload.get(key), list):
-                matches = payload[key]
-                break
+    matches = list(combined.values())
+    logger.info(f"[SYNC] base: {len(base)}, live: {len(live)}, combined: {len(matches)}")
+
+    payload = {"matches": matches}
+    # далее — существующая логика (она ожидает matches)
 
     if not isinstance(matches, list) or not matches:
         keys = list(payload.keys()) if isinstance(payload, dict) else type(payload).__name__
