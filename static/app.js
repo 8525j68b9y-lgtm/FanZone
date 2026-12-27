@@ -85,10 +85,10 @@ function isTopLeague(league) {
 function setFilter(mode) {
     state.filter = mode;
     localStorage.setItem("fz_filter", mode);
-    $("#filter-top").classList.toggle("active", mode === "top");
-    $("#filter-all").classList.toggle("active", mode === "all");
-    const clubBtn = $("#filter-club");
-    if (clubBtn) clubBtn.classList.toggle("active", mode === "club");
+    ["top","all","club","live","scheduled","finished"].forEach(id => {
+        const el = $("#filter-" + id);
+        if (el) el.classList.toggle("active", mode === id);
+    });
     loadMatches();
 }
 
@@ -270,9 +270,24 @@ async function loadMatches() {
                 (m.away_team || "").toLowerCase().includes(club)
             );
         }
+    } else if (state.filter === "live") {
+        filtered = list.filter(m => m.status === "live");
+    } else if (state.filter === "finished") {
+        filtered = list.filter(m => m.status === "finished");
+    } else if (state.filter === "scheduled") {
+        filtered = list.filter(m => m.status === "scheduled");
     } else {
         filtered = list;
     }
+
+    const __ord = { live: 0, scheduled: 1, finished: 2 };
+    filtered.sort((a, b) => {
+        const oa = __ord[a.status] ?? 3, ob = __ord[b.status] ?? 3;
+        if (oa !== ob) return oa - ob;
+        if (a.status === "scheduled") return new Date(a.kickoff) - new Date(b.kickoff);
+        if (a.status === "finished") return new Date(b.kickoff) - new Date(a.kickoff);
+        return 0;
+    });
 
     if (!filtered.length) {
         let msg;
@@ -280,6 +295,12 @@ async function loadMatches() {
             msg = `Топ-матчей сейчас нет. <button id="show-all-btn" class="btn-secondary">Показать все матчи</button>`;
         } else if (state.filter === "club") {
             msg = `Нет матчей с участием «${escapeHtml(state.user?.favorite_club || "")}». <button id="show-all-btn" class="btn-secondary">Показать все матчи</button>`;
+        } else if (state.filter === "live") {
+            msg = `Сейчас нет матчей в прямом эфире. <button id="show-all-btn" class="btn-secondary">Показать все матчи</button>`;
+        } else if (state.filter === "scheduled") {
+            msg = `Предстоящих матчей пока нет. <button id="show-all-btn" class="btn-secondary">Показать все матчи</button>`;
+        } else if (state.filter === "finished") {
+            msg = `Завершённых матчей пока нет. <button id="show-all-btn" class="btn-secondary">Показать все матчи</button>`;
         } else {
             msg = `Матчей пока нет. Подождите пару минут — SportScore обновляет данные.`;
         }
