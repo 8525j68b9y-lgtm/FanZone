@@ -358,8 +358,8 @@ async def sync_matches():
 
             status = detect_status(m)
             minute = parse_minute(m) if status == "live" else 0
-            home_logo = str(_pick(m, "home_logo", "homeLogo", "logo_home", default="") or "")
-            away_logo = str(_pick(m, "away_logo", "awayLogo", "logo_away", default="") or "")
+            home_logo = str(_pick(m, "home_logo", "homeLogo", "logo_home", "home_team_logo", "team_home_logo", "homeTeamLogo", default="") or "")
+            away_logo = str(_pick(m, "away_logo", "awayLogo", "logo_away", "away_team_logo", "team_away_logo", "awayTeamLogo", default="") or "")
 
             existing = db.query(Match).filter(Match.external_id == external_id).first()
             if existing:
@@ -370,8 +370,8 @@ async def sync_matches():
                 existing.away_score = away_score
                 existing.status = status
                 existing.minute = minute
-                existing.home_logo = home_logo
-                existing.away_logo = away_logo
+                if home_logo: existing.home_logo = home_logo
+                if away_logo: existing.away_logo = away_logo
                 if kickoff:
                     existing.kickoff = kickoff
                 if status == "finished" and not existing.story:

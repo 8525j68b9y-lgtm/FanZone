@@ -310,40 +310,59 @@ async function loadMatches() {
         return list;
     }
 
-    box.innerHTML = filtered.map(m => {
-        let scoreHtml, statusHtml;
-        if (m.status === "scheduled") {
-            scoreHtml = `<span class="score-vs">vs</span>`;
-            statusHtml = `<span class="match-status status-scheduled">${formatKickoff(m.kickoff) || "Скоро"}</span>`;
-        } else {
-            scoreHtml = hide
-                ? `<span class="score-val">? : ?</span>`
-                : `<span class="score-val">${m.home_score} : ${m.away_score}</span>`;
-            statusHtml = m.status === "live"
-                ? `<span class="match-status status-live">● LIVE ${m.minute}'</span>`
-                : `<span class="match-status status-finished">Завершён</span>`;
-        }
-        const isSelected = state.currentMatch === m.id;
+    // --- группировка по лигам ---
+    const groups = {};
+    filtered.forEach(m => {
+        const lg = m.league || "Другие";
+        if (!groups[lg]) groups[lg] = [];
+        groups[lg].push(m);
+    });
 
-        return `
-      <div class="match-card ${m.status === "live" ? "live" : ""} ${isSelected ? "selected" : ""}" data-id="${m.id}">
-        <div class="match-league">${escapeHtml(m.league || "—")}</div>
-        <div class="match-row">
-          <div class="match-side match-home">
-            ${teamAvatar(m.home_team, m.home_logo)}
-            <span class="team-name">${escapeHtml(m.home_team)}</span>
-          </div>
-          <div class="match-score">
-            ${scoreHtml}
-            ${statusHtml}
-          </div>
-          <div class="match-side match-away">
-            <span class="team-name">${escapeHtml(m.away_team)}</span>
-            ${teamAvatar(m.away_team, m.away_logo)}
-          </div>
-        </div>
-      </div>
-    `;
+    const order = { live: 0, scheduled: 1, finished: 2 };
+    const sortedLeagues = Object.keys(groups).sort((a, b) => {
+        const aTop = groups[a].some(m => m.is_top);
+        const bTop = groups[b].some(m => m.is_top);
+        if (aTop !== bTop) return aTop ? -1 : 1;
+        return a.localeCompare(b);
+    });
+
+    box.innerHTML = sortedLeagues.map(lg => {
+        const items = groups[lg].slice().sort((a, b) => {
+            const oa = order[a.status] ?? 3, ob = order[b.status] ?? 3;
+            if (oa !== ob) return oa - ob;
+            if (a.status === "scheduled") return new Date(a.kickoff) - new Date(b.kickoff);
+            if (a.status === "finished") return new Date(b.kickoff) - new Date(a.kickoff);
+            return 0;
+        });
+        return `<div class="league-group">
+            <div class="league-header">${escapeHtml(lg)}</div>
+            ${items.map(m => {
+                let scoreHtml, statusHtml;
+                if (m.status === "scheduled") {
+                    scoreHtml = `<span class="score-vs">vs</span>`;
+                    statusHtml = `<span class="match-status status-scheduled">${formatKickoff(m.kickoff) || "Скоро"}</span>`;
+                } else {
+                    scoreHtml = hide
+                        ? `<span class="score-val">? : ?</span>`
+                        : `<span class="score-val">${m.home_score} : ${m.away_score}</span>`;
+                    statusHtml = m.status === "live"
+                        ? `<span class="match-status status-live">● LIVE ${m.minute}'</span>`
+                        : `<span class="match-status status-finished">Завершён</span>`;
+                }
+                const isSelected = state.currentMatch === m.id;
+                return `<div class="match-card ${m.status === "live" ? "live" : ""} ${isSelected ? "selected" : ""}" data-id="${m.id}">
+                    <div class="match-row">
+                        <div class="match-side match-home">
+                            ${teamAvatar(m.home_team, m.home_logo)} ${escapeHtml(m.home_team)}
+                        </div>
+                        <div class="match-center">${scoreHtml} ${statusHtml}</div>
+                        <div class="match-side match-away">
+                            ${escapeHtml(m.away_team)} ${teamAvatar(m.away_team, m.away_logo)}
+                        </div>
+                    </div>
+                </div>`;
+            }).join("")}
+        </div>`;
     }).join("");
 
     box.querySelectorAll(".match-card").forEach(card => {
@@ -1542,3 +1561,18 @@ setInterval(autoRefresh, 30000);
         }
     }
 })();
+
+/* ---------- группировка по лигам ---------- */
+.league-group {
+    margin-bottom: 18px;
+}
+.league-header {
+    font-size: 13px;
+    font-weight: 700;
+    color: #8b949e;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 6px 4px;
+    border-bottom: 1px solid #21262d;
+    margin-bottom: 8px;
+}
