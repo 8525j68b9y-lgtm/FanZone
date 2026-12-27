@@ -107,6 +107,9 @@ function updateClubFilterButton() {
 
 $("#filter-top").onclick = () => setFilter("top");
 $("#filter-all").onclick = () => setFilter("all");
+$("#filter-live").onclick = () => setFilter("live");
+$("#filter-scheduled").onclick = () => setFilter("scheduled");
+$("#filter-finished").onclick = () => setFilter("finished");
 const clubBtnInit = $("#filter-club");
 if (clubBtnInit) clubBtnInit.onclick = () => setFilter("club");
 
