@@ -392,7 +392,7 @@ async def sync_matches():
         live = await _fetch(client, {"sport": "football", "status": "live", "limit": 200})
         today_m = await _fetch(client, {"sport": "football", "limit": 200, "date": _today})
         tomorrow_m = await _fetch(client, {"sport": "football", "limit": 200, "date": _tomorrow})
-        yesterday_m = await _fetch(client, {"sport": "football", "limit": 300, "date": _yesterday})
+        yesterday_m = []
 
     # Объединяем: base, yesterday, today, tomorrow, live (live перезаписывает)
     combined = {}
