@@ -285,17 +285,43 @@ def _pick(d: dict, *keys, default=None):
 
 
 def parse_minute(m: dict) -> int:
+    import re as _re
     lm = _pick(m, "live_minute", "minute")
     if lm is not None:
+        s = str(lm).strip().upper()
+        if s in ("HT", "HALFTIME", "HALF TIME", "HALF-TIME", "BREAK"):
+            return 45
+        if "+" in s:
+            left, right = s.split("+", 1)
+            base = int(left) if left.strip().isdigit() else 0
+            extra_digits = ""
+            for ch in right:
+                if ch.isdigit():
+                    extra_digits += ch
+                else:
+                    break
+            extra = int(extra_digits) if extra_digits else 0
+            if base > 0:
+                return base + extra
+        else:
+            digits = ""
+            for ch in s:
+                if ch.isdigit():
+                    digits += ch
+                else:
+                    break
+            if digits:
+                try:
+                    return int(digits)
+                except Exception:
+                    pass
+    st = str(_pick(m, "status_text", "status", default="")).upper()
+    if "HT" in st or "HALF" in st or "BREAK" in st:
+        return 45
+    m2 = _re.search(r"(\d+)", st)
+    if m2 and ("'" in st or "′" in st or "MIN" in st):
         try:
-            return int(lm)
-        except Exception:
-            pass
-    st = str(_pick(m, "status_text", "status", default=""))
-    digits = "".join(ch for ch in st if ch.isdigit())
-    if digits and ("'" in st or "′" in st or "min" in st.lower()):
-        try:
-            return int(digits)
+            return int(m2.group(1))
         except Exception:
             pass
     return 0
@@ -355,25 +381,30 @@ async def sync_matches():
             return payload
         return []
 
-    async with httpx.AsyncClient(timeout=15, headers={"User-Agent": "FanZone/1.0"}) as client:
+    import datetime as _dt
+    _now = _dt.datetime.now(_dt.timezone.utc)
+    _today = _now.strftime("%Y-%m-%d")
+    _tomorrow = (_now + _dt.timedelta(days=1)).strftime("%Y-%m-%d")
+    _yesterday = (_now - _dt.timedelta(days=1)).strftime("%Y-%m-%d")
+
+    async with httpx.AsyncClient(timeout=25, headers={"User-Agent": "FanZone/1.0"}) as client:
         base = await _fetch(client, {"sport": "football", "limit": 500})
         live = await _fetch(client, {"sport": "football", "status": "live", "limit": 200})
+        today_m = await _fetch(client, {"sport": "football", "limit": 500, "date": _today})
+        tomorrow_m = await _fetch(client, {"sport": "football", "limit": 500, "date": _tomorrow})
+        yesterday_m = await _fetch(client, {"sport": "football", "limit": 300, "date": _yesterday})
 
-    # Объединяем: сначала base, затем live (live перезаписывает, если тот же матч)
+    # Объединяем: base, yesterday, today, tomorrow, live (live перезаписывает)
     combined = {}
-    for m in base:
-        if not isinstance(m, dict):
-            continue
-        key = (str(m.get("home") or ""), str(m.get("away") or ""), str(m.get("time") or ""))
-        combined[key] = m
-    for m in live:
-        if not isinstance(m, dict):
-            continue
-        key = (str(m.get("home") or ""), str(m.get("away") or ""), str(m.get("time") or ""))
-        combined[key] = m
+    for src in (base, yesterday_m, today_m, tomorrow_m, live):
+        for m in src:
+            if not isinstance(m, dict):
+                continue
+            key = (str(m.get("home") or ""), str(m.get("away") or ""), str(m.get("time") or ""))
+            combined[key] = m
 
     matches = list(combined.values())
-    logger.info(f"[SYNC] base: {len(base)}, live: {len(live)}, combined: {len(matches)}")
+    logger.info(f"[SYNC] base:{len(base)} yest:{len(yesterday_m)} today:{len(today_m)} tmr:{len(tomorrow_m)} live:{len(live)} combined:{len(matches)}")
 
     payload = {"matches": matches}
     # далее — существующая логика (она ожидает matches)
@@ -999,7 +1030,7 @@ def serialize_match(m: Match):
 
 
 @app.get("/api/matches")
-def list_matches(limit: int = Query(500, le=1000), db: Session = Depends(get_db)):
+def list_matches(limit: int = Query(800, le=2000), db: Session = Depends(get_db)):
     settle_predictions(db)
     rows = db.query(Match).all()
     def _sort_key(m):

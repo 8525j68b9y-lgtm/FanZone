@@ -322,7 +322,7 @@ async function loadMatches() {
                 ? `<span class="score-val">? : ?</span>`
                 : `<span class="score-val">${m.home_score} : ${m.away_score}</span>`;
             statusHtml = m.status === "live"
-                ? `<span class="match-status status-live">● LIVE ${m.minute}'</span>`
+                ? `<span class="match-status status-live">${m.minute > 0 ? "● LIVE " + m.minute + "'" : "● LIVE"}</span>`
                 : `<span class="match-status status-finished">Завершён</span>`;
         }
         const isSelected = state.currentMatch === m.id;
@@ -372,7 +372,7 @@ function renderMatchHeader(match) {
             ? `<span class="detail-score-val">? : ?</span>`
             : `<span class="detail-score-val">${match.home_score} : ${match.away_score}</span>`;
         statusHtml = match.status === "live"
-            ? `<div class="detail-status status-live">● LIVE ${match.minute}'</div>`
+            ? `<div class="detail-status status-live">${match.minute > 0 ? "● LIVE " + match.minute + "'" : "● LIVE"}</div>`
             : `<div class="detail-status status-finished">Завершён</div>`;
     }
 
