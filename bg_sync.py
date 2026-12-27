@@ -5,7 +5,7 @@ _task = None
 
 async def _loop():
     while True:
-        await asyncio.sleep(30)
+        await asyncio.sleep(60)
         try:
             import main as m
             fn = getattr(m, "_wrapped_sync_matches", None) or getattr(m, "sync_matches", None)

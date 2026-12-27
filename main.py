@@ -368,7 +368,7 @@ async def sync_matches():
             r.raise_for_status()
             data = r.json()
         except Exception as e:
-            logger.info(f"[SYNC] {params.get('status','all')} fetch error: {e}")
+            logger.info(f"[SYNC] {params.get('status','all')} fetch error: {type(e).__name__}: {e!r}")
             return []
         payload = data
         if isinstance(data, dict) and isinstance(data.get("data"), dict):
@@ -388,10 +388,10 @@ async def sync_matches():
     _yesterday = (_now - _dt.timedelta(days=1)).strftime("%Y-%m-%d")
 
     async with httpx.AsyncClient(timeout=25, headers={"User-Agent": "FanZone/1.0"}) as client:
-        base = await _fetch(client, {"sport": "football", "limit": 500})
+        base = await _fetch(client, {"sport": "football", "limit": 200})
         live = await _fetch(client, {"sport": "football", "status": "live", "limit": 200})
-        today_m = await _fetch(client, {"sport": "football", "limit": 500, "date": _today})
-        tomorrow_m = await _fetch(client, {"sport": "football", "limit": 500, "date": _tomorrow})
+        today_m = await _fetch(client, {"sport": "football", "limit": 200, "date": _today})
+        tomorrow_m = await _fetch(client, {"sport": "football", "limit": 200, "date": _tomorrow})
         yesterday_m = await _fetch(client, {"sport": "football", "limit": 300, "date": _yesterday})
 
     # Объединяем: base, yesterday, today, tomorrow, live (live перезаписывает)
