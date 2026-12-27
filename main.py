@@ -335,6 +335,15 @@ def detect_status(m: dict) -> str:
         return "finished"
     if raw in ("live", "inplay", "in_play") or _pick(m, "live_minute") is not None \
        or "'" in txt or "live" in txt or "перерыв" in txt:
+        raw_time = _pick(m, "time", "date", "start_time", "kickoff", "start")
+        if raw_time:
+            try:
+                ko = datetime.fromisoformat(str(raw_time).replace("Z", "+00:00"))
+                now_ref = datetime.now(ko.tzinfo) if ko.tzinfo else datetime.utcnow()
+                if ko > now_ref:
+                    return "scheduled"
+            except Exception:
+                pass
         return "live"
     return "scheduled"
 
@@ -387,11 +396,15 @@ async def sync_matches():
     _tomorrow = (_now + _dt.timedelta(days=1)).strftime("%Y-%m-%d")
     _yesterday = (_now - _dt.timedelta(days=1)).strftime("%Y-%m-%d")
 
-    async with httpx.AsyncClient(timeout=25, headers={"User-Agent": "FanZone/1.0"}) as client:
-        base = await _fetch(client, {"sport": "football", "limit": 200})
+    async with httpx.AsyncClient(timeout=40, headers={"User-Agent": "FanZone/1.0"}) as client:
+        base = []
         live = await _fetch(client, {"sport": "football", "status": "live", "limit": 200})
         today_m = await _fetch(client, {"sport": "football", "limit": 200, "date": _today})
+        if not today_m:
+            today_m = await _fetch(client, {"sport": "football", "limit": 100, "date": _today})
         tomorrow_m = await _fetch(client, {"sport": "football", "limit": 200, "date": _tomorrow})
+        if not tomorrow_m:
+            tomorrow_m = await _fetch(client, {"sport": "football", "limit": 100, "date": _tomorrow})
         yesterday_m = []
 
     # Объединяем: base, yesterday, today, tomorrow, live (live перезаписывает)
