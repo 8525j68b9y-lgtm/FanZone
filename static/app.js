@@ -282,6 +282,8 @@ async function loadMatches() {
 
     const __ord = { live: 0, scheduled: 1, finished: 2 };
     filtered.sort((a, b) => {
+        const ta = a.tier ?? 99, tb = b.tier ?? 99;
+        if (ta !== tb) return ta - tb;
         const oa = __ord[a.status] ?? 3, ob = __ord[b.status] ?? 3;
         if (oa !== ob) return oa - ob;
         if (a.status === "scheduled") return new Date(a.kickoff) - new Date(b.kickoff);

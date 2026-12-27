@@ -50,56 +50,112 @@ MAX_AVATAR_SIZE = 2 * 1024 * 1024
 SPORTSCORE_URL = "https://sportscore.com/api/v1/fixtures/"
 
 # Белый список популярных лиг (как на soccer365.ru)
-TOP_COUNTRIES = {
-    "english", "england", "spanish", "spain", "italian", "italy",
-    "german", "germany", "french", "france", "dutch", "netherlands",
-    "portuguese", "portugal", "turkish", "turkey", "russian", "russia",
-    "belgian", "belgium", "scottish", "scotland", "austrian", "austria",
-    "swiss", "switzerland", "greek", "greece", "danish", "denmark",
-    "norwegian", "norway", "swedish", "sweden", "polish", "poland",
-    "czech", "czechia", "ukrainian", "ukraine", "brazilian", "brazil",
-    "saudi", "mexican", "mexico", "american", "usa", "mls",
-    "argentinian", "argentina", "uefa", "european",
-}
-
-AMBIGUOUS_SUFFIXES = {
-    "premier league", "championship", "pro league", "super league",
-    "super lig", "premier liga", "primera division", "serie a",
-    "bundesliga", "ligue 1", "first league",
-}
-
-UNAMBIGUOUS_LEAGUES = {
-    "la liga", "eredivisie", "primeira liga", "champions league",
-    "europa league", "conference league", "mls", "brasileirao",
-    "liga mx", "ekstraklasa", "allsvenskan", "eliteserien",
-    "superliga", "premiership",
-}
-
 BAD_WORDS = (
     "youth", "u23", "u22", "u21", "u20", "u19", "u18", "u17", "u16",
-    "women", " w)", "(w)", "cup", "shield", "trophy", "reserve", "b team",
+    "women", " w)", "(w)", "shield", "trophy", "reserve", "b team",
     "amateur", "friendly",
 )
 
-def _is_top_league(league):
+BAD_COUNTRIES = (
+    "cambodian", "cambodia", "welsh", "wales", "syrian", "syria",
+    "ethiopian", "ethiopia", "brazilian",
+    "argentina", "argentinian", "china", "chinese", "taiwan", "chinese taipei",
+    "hong kong", "thai", "thailand", "vietnam", "vietnamese",
+    "indonesian", "indonesia", "malaysia", "malaysian", "singapore",
+    "india", "indian", "korea", "korean", "japan", "japanese",
+    "australian", "australia", "new zealand", "egypt", "egyptian",
+    "algeria", "algerian", "morocco", "moroccan", "tunisia", "tunisian",
+    "israel", "israeli", "iran", "iranian", "iraq", "iraqi",
+    "uae", "emirates", "qatar", "kuwait", "bahrain", "oman",
+    "colombia", "colombian", "chile", "chilean", "peru", "peruvian",
+    "uruguay", "uruguayan", "paraguay", "paraguayan", "ecuador", "ecuadorian",
+    "venezuela", "venezuelan", "bolivia", "bolivian",
+    "costa rica", "honduras", "guatemala", "panama", "el salvador",
+    "canada", "canadian", "georgia", "georgian", "kazakhstan",
+    "belarus", "belarusian", "armenia", "armenian", "azerbaijan",
+    "moldova", "moldovan", "lithuania", "lithuanian", "latvia", "latvian",
+    "estonia", "estonian", "finland", "finnish", "iceland", "icelandic",
+    "ireland", "irish", "northern ireland",
+)
+
+EXACT_LEAGUES = {
+    "english premier league": 1,
+    "premier league": 1,
+    "epl": 1,
+    "la liga": 1,
+    "laliga": 1,
+    "spanish la liga": 1,
+    "serie a": 1,
+    "italian serie a": 1,
+    "serie a tim": 1,
+    "bundesliga": 1,
+    "german bundesliga": 1,
+    "ligue 1": 1,
+    "french ligue 1": 1,
+    "uefa champions league": 1,
+    "champions league": 1,
+    "uefa europa league": 2,
+    "europa league": 2,
+    "uefa conference league": 2,
+    "conference league": 2,
+    "championship": 2,
+    "english football league championship": 2,
+    "eredivisie": 2,
+    "dutch eredivisie": 2,
+    "primeira liga": 2,
+    "portuguese primeira liga": 2,
+    "russian premier league": 2,
+    "premier liga": 2,
+    "turkish super lig": 2,
+    "super lig": 2,
+    "belgian pro league": 2,
+    "pro league": 2,
+    "scottish premiership": 2,
+    "austrian bundesliga": 2,
+    "swiss super league": 2,
+    "greek super league": 2,
+    "danish superliga": 2,
+    "norwegian eliteserien": 2,
+    "swedish allsvenskan": 2,
+    "polish ekstraklasa": 2,
+    "czech first league": 2,
+    "ukrainian premier league": 2,
+    "mls": 3,
+    "major league soccer": 3,
+    "brasileirao": 3,
+    "brasileirao serie a": 3,
+    "saudi pro league": 3,
+    "liga mx": 3,
+    "primera division": 3,
+    "segunda division": 3,
+    "fa cup": 3,
+    "copa del rey": 3,
+    "coppa italia": 3,
+    "dfb-pokal": 3,
+    "coupe de france": 3,
+    "efl cup": 3,
+    "carabao cup": 3,
+}
+
+
+def _league_tier(league):
     lg = (league or "").lower().strip()
     if not lg:
-        return False
+        return 99
     for bad in BAD_WORDS:
         if bad in lg:
-            return False
-    for kw in UNAMBIGUOUS_LEAGUES:
+            return 99
+    for bc in BAD_COUNTRIES:
+        if bc in lg:
+            return 99
+    for kw in sorted(EXACT_LEAGUES.keys(), key=len, reverse=True):
         if kw in lg:
-            return True
-    for suf in AMBIGUOUS_SUFFIXES:
-        if suf in lg:
-            if lg == suf:
-                return True
-            for c in TOP_COUNTRIES:
-                if c in lg:
-                    return True
-            return False
-    return False
+            return EXACT_LEAGUES[kw]
+    return 99
+
+
+def _is_top_league(league):
+    return _league_tier(league) < 99
 
 
 
@@ -294,7 +350,7 @@ async def sync_matches():
     async with httpx.AsyncClient(timeout=15, headers={"User-Agent": "FanZone/1.0"}) as client:
         r = await client.get(
             SPORTSCORE_URL,
-            params={"sport": "football", "limit": 200},
+            params={"sport": "football", "limit": 500},
         )
         r.raise_for_status()
         data = r.json()
@@ -926,16 +982,25 @@ def serialize_match(m: Match):
         "kickoff": m.kickoff.isoformat() if m.kickoff else None,
         "story": m.story or "",
         "is_top": _is_top_league(m.league),
+        "tier": _league_tier(m.league),
     }
 
 
 @app.get("/api/matches")
-def list_matches(db: Session = Depends(get_db)):
+def list_matches(limit: int = Query(500, le=1000), db: Session = Depends(get_db)):
     settle_predictions(db)
-    rows = db.query(Match).order_by(Match.kickoff).all()
-    def _is_top(m):
-        return _is_top_league(m.league)
-    rows = sorted(rows, key=lambda m: (0 if _is_top(m) else 1, m.kickoff or datetime.max))
+    rows = db.query(Match).all()
+    def _sort_key(m):
+        tier = _league_tier(m.league)
+        order = {"live": 0, "scheduled": 1, "finished": 2}.get(m.status, 3)
+        if m.status == "scheduled":
+            ko = m.kickoff.timestamp() if m.kickoff else float("inf")
+        elif m.status == "finished":
+            ko = -(m.kickoff.timestamp() if m.kickoff else 0)
+        else:
+            ko = 0
+        return (tier, order, ko)
+    rows = sorted(rows, key=_sort_key)[:limit]
     return [serialize_match(m) for m in rows]
 
 

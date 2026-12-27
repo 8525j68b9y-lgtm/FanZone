@@ -29,20 +29,21 @@
             const id = card.getAttribute("data-id");
             const m = byId.get(id) || {};
             const league = m.league || "Другие";
-            const isTop = !!m.is_top;
-            if (!groups.has(league)) groups.set(league, { isTop, cards: [] });
+            const tier = m.tier ?? 99;
+            if (!groups.has(league)) groups.set(league, { tier, cards: [] });
+            else groups.get(league).tier = Math.min(groups.get(league).tier, tier);
             groups.get(league).cards.push(card);
         });
 
         const sorted = Array.from(groups.entries()).sort((a, b) => {
-            if (a[1].isTop !== b[1].isTop) return a[1].isTop ? -1 : 1;
+            if (a[1].tier !== b[1].tier) return a[1].tier - b[1].tier;
             return a[0].localeCompare(b[0]);
         });
 
         const frag = document.createDocumentFragment();
         sorted.forEach(([league, g]) => {
             const header = document.createElement("div");
-            header.className = "league-header" + (g.isTop ? " league-header-top" : "");
+            header.className = "league-header tier-" + g.tier;
             header.textContent = league;
             frag.appendChild(header);
             g.cards.forEach(c => {
