@@ -394,17 +394,14 @@ async def sync_matches():
     _now = _dt.datetime.now(_dt.timezone.utc)
     _today = _now.strftime("%Y-%m-%d")
     _tomorrow = (_now + _dt.timedelta(days=1)).strftime("%Y-%m-%d")
-    _yesterday = (_now - _dt.timedelta(days=1)).strftime("%Y-%m-%d")
+    _day_after = (_now + _dt.timedelta(days=2)).strftime("%Y-%m-%d")
 
-    async with httpx.AsyncClient(timeout=40, headers={"User-Agent": "FanZone/1.0"}) as client:
-        base = []
-        live = await _fetch(client, {"sport": "football", "status": "live", "limit": 200})
-        today_m = await _fetch(client, {"sport": "football", "limit": 200, "date": _today})
-        if not today_m:
-            today_m = await _fetch(client, {"sport": "football", "limit": 100, "date": _today})
+    async with httpx.AsyncClient(timeout=30, headers={"User-Agent": "FanZone/1.0"}) as client:
+        live = await _fetch(client, {"sport": "football", "status": "live", "limit": 100})
         tomorrow_m = await _fetch(client, {"sport": "football", "limit": 200, "date": _tomorrow})
-        if not tomorrow_m:
-            tomorrow_m = await _fetch(client, {"sport": "football", "limit": 100, "date": _tomorrow})
+        day_after_m = await _fetch(client, {"sport": "football", "limit": 200, "date": _day_after})
+        today_m = []
+        base = []
         yesterday_m = []
 
     # Объединяем: base, yesterday, today, tomorrow, live (live перезаписывает)
@@ -417,7 +414,7 @@ async def sync_matches():
             combined[key] = m
 
     matches = list(combined.values())
-    logger.info(f"[SYNC] base:{len(base)} yest:{len(yesterday_m)} today:{len(today_m)} tmr:{len(tomorrow_m)} live:{len(live)} combined:{len(matches)}")
+    logger.info(f"[SYNC] live:{len(live)} tmr:{len(tomorrow_m)} day_after:{len(day_after_m) if "day_after_m" in dir() else 0} combined:{len(matches)}")
 
     payload = {"matches": matches}
     # далее — существующая логика (она ожидает matches)
