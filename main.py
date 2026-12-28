@@ -330,6 +330,37 @@ def parse_minute(m: dict) -> int:
 def detect_status(m: dict) -> str:
     raw = str(_pick(m, "status", default="")).lower()
     txt = str(_pick(m, "status_text", default="")).lower()
+    
+    # Защита от зависшего LIVE: 
+    # 1. Если минута > 120 (овертайм/пенальти) -> finished
+    # 2. Если kickoff был > 3 часов назад -> finished
+    lm = _pick(m, "live_minute", "minute")
+    if lm is not None:
+        s = str(lm).strip().upper()
+        # Парсим минуту (90+, 120+3, PEN, AET...)
+        base_min = 0
+        try:
+            if '+' in s:
+                base_min = int(s.split('+')[0])
+            elif s.isdigit():
+                base_min = int(s)
+            elif s in ('PEN', 'AET', 'SO'):
+                base_min = 120
+        except Exception:
+            pass
+            
+        if base_min > 120:
+            return "finished"
+            
+    raw_time = _pick(m, "time", "date", "start_time", "kickoff", "start")
+    if raw_time:
+        try:
+            ko = datetime.fromisoformat(str(raw_time).replace("Z", "+00:00"))
+            now_ref = datetime.now(ko.tzinfo) if ko.tzinfo else datetime.utcnow()
+            if (now_ref - ko).total_seconds() > 3 * 3600:
+                return "finished"
+        except Exception:
+            pass
     if raw in ("finished", "ft", "fulltime", "full_time", "ended", "afterpenalties") \
        or "finished" in txt or txt in ("ft", "aet", "завершён", "завершен", "окончен"):
         return "finished"
