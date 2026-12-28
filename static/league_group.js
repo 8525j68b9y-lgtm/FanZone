@@ -44,7 +44,17 @@
         sorted.forEach(([league, g]) => {
             const header = document.createElement("div");
             header.className = "league-header tier-" + g.tier;
-            header.textContent = league;
+            const flag = (typeof window.getLeagueFlag === "function") ? window.getLeagueFlag(league) : "";
+            if (flag && flag !== "⚽") {
+                const flagSpan = document.createElement("span");
+                flagSpan.className = "league-flag";
+                flagSpan.style.cssText = "margin-right:6px;";
+                flagSpan.textContent = flag;
+                header.appendChild(flagSpan);
+            }
+            const nameSpan = document.createElement("span");
+            nameSpan.textContent = league;
+            header.appendChild(nameSpan);
             frag.appendChild(header);
             g.cards.forEach(c => {
                 const lgEl = c.querySelector(".match-league");
