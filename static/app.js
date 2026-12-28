@@ -288,6 +288,19 @@ function getLeagueFlag(league) {
 }
 
 function addLeagueFlags() {
+    // Добавляем флаги к заголовкам групп лиг (жёлтые надписи)
+    document.querySelectorAll('.league-group-title, .match-league-header').forEach(el => {
+        if (el.dataset.flagged) return;
+        el.dataset.flagged = '1';
+        const leagueName = el.textContent.trim();
+        const flag = getLeagueFlag(leagueName);
+        const flagSpan = document.createElement('span');
+        flagSpan.style.cssText = 'margin-right:6px;';
+        flagSpan.textContent = flag;
+        el.insertBefore(flagSpan, el.firstChild);
+    });
+    
+    // Добавляем флаги к названиям лиг внутри карточек матчей
     document.querySelectorAll('.match-league').forEach(el => {
         if (el.dataset.flagged) return;
         el.dataset.flagged = '1';
@@ -1266,6 +1279,12 @@ async function loadProfile(userId = null) {
         followInfo = await api(`/api/users/${targetId}/follow-info`);
     } catch { }
 
+    let premiumInfo = { active: false };
+    try {
+        premiumInfo = await api(`/api/premium/check/${targetId}`);
+    } catch { }
+    const premiumBadge = premiumInfo.premium ? '<span class="premium-badge" title="Премиум">👑</span>' : '';
+
     const followBtnHtml = !isSelf ? `
     <button id="follow-btn" class="follow-btn ${followInfo.is_following ? 'btn-secondary' : ''}">
       ${followInfo.is_following ? "✓ Подписан" : "+ Подписаться"}
@@ -1326,6 +1345,15 @@ async function loadProfile(userId = null) {
 
       ${verifyBlock}
 
+      <div class="premium-section" style="margin:20px 0;padding:16px;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);border-radius:12px;">
+        <h4 style="margin:0 0 12px 0;color:white;">👑 Премиум-аккаунт</h4>
+        <p style="margin:0 0 12px 0;color:white;font-size:14px;">Отключи рекламу и получи расширенную статистику</p>
+        <div id="premium-status">${premiumStatusHtml}</div>
+        <button id="premium-monthly" style="margin:4px;background:white;color:#667eea;">30 дней — $2.99</button>
+        <button id="premium-yearly" style="margin:4px;background:white;color:#667eea;">365 дней — $29.99</button>
+        <button id="premium-cancel" style="margin:4px;background:#f44336;color:white;display:none;">Отменить</button>
+      </div>
+
       <label>Описание профиля:</label><br>
       <textarea id="bio-input" rows="3" style="width:100%;max-width:500px">${escapeHtml(me.bio || "")}</textarea><br>
       <button id="bio-save">Сохранить описание</button>
@@ -1337,6 +1365,18 @@ async function loadProfile(userId = null) {
       </label>
   ` : (u.bio ? `<p style="margin-top:16px"><i>${escapeHtml(u.bio)}</i></p>` : "");
 
+    // Загружаем статус премиума для себя
+    let myPremium = { active: false };
+    if (isSelf) {
+        try {
+            myPremium = await api("/api/premium/status");
+        } catch { }
+    }
+
+    const premiumStatusHtml = myPremium.active 
+        ? `<p style="color:white;margin:8px 0;">✅ Активен до ${new Date(myPremium.expires_at).toLocaleDateString()} (${myPremium.days_left} дн.)</p>`
+        : `<p style="color:white;margin:8px 0;">❌ Не активен</p>`;
+
     const backBtn = !isSelf ? `<button id="back-to-me" class="btn-secondary" style="margin-bottom:12px">← Вернуться в свой профиль</button>` : "";
 
     box.innerHTML = `
@@ -1345,7 +1385,7 @@ async function loadProfile(userId = null) {
       <div class="profile-head">
         <img id="prof-avatar" class="profile-avatar" src="${escapeHtml(u.avatar_url)}?t=${Date.now()}" alt="">
         <div>
-          <h3>${escapeHtml(u.username)} ${u.is_verified ? "✅" : "⚠️"}</h3>
+          <h3>${escapeHtml(u.username)} ${u.is_verified ? "✅" : "⚠️"} ${premiumBadge}</h3>
           <p>Роль: <b>${ROLE_LABEL[u.role] || u.role}</b></p>
           <p>Любимый клуб: <b id="fav-club-link" class="${u.favorite_club ? 'club-link' : ''}">${escapeHtml(u.favorite_club || "—")}</b></p>
           <p>Репутация: ⭐ ${u.reputation}</p>
@@ -1365,6 +1405,20 @@ async function loadProfile(userId = null) {
       ${selfEditors}
     </div>
   `;
+
+  // Обработчики кнопок премиума
+  if (isSelf) {
+    const monthlyBtn = document.getElementById('premium-monthly');
+    const yearlyBtn = document.getElementById('premium-yearly');
+    const cancelBtn = document.getElementById('premium-cancel');
+    
+    if (monthlyBtn) monthlyBtn.onclick = () => activatePremium('monthly');
+    if (yearlyBtn) yearlyBtn.onclick = () => activatePremium('yearly');
+    if (cancelBtn && myPremium.active) {
+      cancelBtn.style.display = 'inline-block';
+      cancelBtn.onclick = () => cancelPremium();
+    }
+  }
 
     const backBtnEl = $("#back-to-me");
     if (backBtnEl) {
