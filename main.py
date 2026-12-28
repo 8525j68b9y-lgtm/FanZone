@@ -1047,13 +1047,29 @@ def serialize_match(m: Match):
 
 
 @app.get("/api/matches")
-def list_matches(limit: int = Query(800, le=2000), db: Session = Depends(get_db)):
+def list_matches(limit: int = Query(800, le=2000), date: str = Query(None), search: str = Query(None), db: Session = Depends(get_db)):
     settle_predictions(db)
     rows = db.query(Match).all()
-    from datetime import datetime, timedelta, timezone
-    now = datetime.now(timezone.utc)
-    cutoff = now + timedelta(hours=24)
-    rows = [m for m in rows if not (m.status == "scheduled" and m.kickoff and (m.kickoff.replace(tzinfo=timezone.utc) if m.kickoff.tzinfo is None else m.kickoff) > cutoff)]
+    
+    # Фильтр по дате (YYYY-MM-DD)
+    if date:
+        try:
+            target_date = datetime.strptime(date, "%Y-%m-%d").date()
+            filtered = []
+            for m in rows:
+                if m.kickoff:
+                    ko = m.kickoff.date() if hasattr(m.kickoff, 'date') else m.kickoff
+                    if ko == target_date:
+                        filtered.append(m)
+            rows = filtered
+        except Exception:
+            pass
+            
+    # Поиск по тексту (команда или лига)
+    if search:
+        s = search.lower()
+        rows = [m for m in rows if s in (m.home_team or '').lower() or s in (m.away_team or '').lower() or s in (m.league or '').lower()]
+
     def _sort_key(m):
         tier = _league_tier(m.league)
         order = {"live": 0, "scheduled": 1, "finished": 2}.get(m.status, 3)
