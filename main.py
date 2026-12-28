@@ -1631,7 +1631,7 @@ def stat_predictions_summary(match_id: int, db: Session = Depends(get_db)):
 
 # ---------- голосование ----------
 @app.post("/api/matches/{match_id}/vote")
-def save_vote(match_id: int, data: VoteIn,
+def save_vote(match_id: int, data: dict,
               user: User = Depends(get_current_user),
               db: Session = Depends(get_db)):
     if not user.is_verified:
@@ -1641,14 +1641,29 @@ def save_vote(match_id: int, data: VoteIn,
     m = db.query(Match).get(match_id)
     if not m:
         raise HTTPException(404, "Матч не найден")
-    name = data.player_name.strip()
+    if m.status != "finished":
+        raise HTTPException(400, "Голосование доступно только после завершения матча")
+    
+    player_id = data.get("player_id")
+    name = None
+    
+    if player_id:
+        player = db.query(MatchPlayer).filter(
+            MatchPlayer.id == player_id, MatchPlayer.match_id == match_id
+        ).first()
+        if player:
+            name = player.player_name
+    
     if not name:
-        raise HTTPException(400, "Имя игрока обязательно")
-    if len(name) > 80:
-        raise HTTPException(400, "Слишком длинное имя")
-    ok, err = check_text(name)
-    if not ok:
-        raise HTTPException(400, err)
+        name = str(data.get("player_name", "")).strip()
+        if not name:
+            raise HTTPException(400, "Имя игрока обязательно")
+        if len(name) > 80:
+            raise HTTPException(400, "Слишком длинное имя")
+        ok, err = check_text(name)
+        if not ok:
+            raise HTTPException(400, err)
+    
     v = db.query(PlayerVote).filter(
         PlayerVote.user_id == user.id, PlayerVote.match_id == match_id
     ).first()
