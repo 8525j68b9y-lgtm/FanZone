@@ -1,3 +1,11 @@
+
+function getTeamAvatar(teamName, logoUrl) {
+    const initials = teamName ? teamName.substring(0, 2).toUpperCase() : '??';
+    return `<div class="teamAvatar" style="background: linear-gradient(135deg, #333, #555);">
+        <img src="${logoUrl || ''}" onerror="this.style.display='none'; this.parentElement.innerText='${initials}'" alt="${teamName}">
+    </div>`;
+}
+
 const state = {
     token: localStorage.getItem("fz_token") || null,
     user: null,
