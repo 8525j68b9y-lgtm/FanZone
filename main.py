@@ -1223,11 +1223,18 @@ def match_stats(match_id: int, db: Session = Depends(get_db)):
             t["gd"] = t["gf"] - t["ga"]
         return table
 
+    remote = None
+    try:
+        from api_football import get_standings
+        remote = get_standings(m.league, db)
+    except Exception:
+        remote = None
+    table_data = remote if remote else league_table(m.league)
     return {
         "form_home": form(m.home_team),
         "form_away": form(m.away_team),
         "h2h": h2h(m.home_team, m.away_team),
-        "table": league_table(m.league),
+        "table": table_data,
         "stats": _match_stats_dict(m, db),
     }
 

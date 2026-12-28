@@ -309,3 +309,12 @@ class UserCosmetic(Base):
     code = Column(String(50), nullable=False)
     purchased_at = Column(DateTime, server_default=func.now())
 
+
+
+class LeagueStandings(Base):
+    __tablename__ = "league_standings"
+    id = Column(Integer, primary_key=True)
+    league = Column(String, index=True)
+    season = Column(Integer, index=True)
+    data = Column(String)
+    updated_at = Column(DateTime)
