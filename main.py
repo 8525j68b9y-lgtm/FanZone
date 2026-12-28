@@ -25,6 +25,7 @@ from jose import jwt
 
 from database import engine, SessionLocal
 from models import (
+    MatchPlayer,
     Base, User, Match, Message, MessageLike, Ban, Community, Post, Report,
     Prediction, PlayerVote, Achievement, UserAchievement,
     PredictionLeague, LeagueMember, Follow, Notification,
@@ -535,6 +536,35 @@ async def sync_matches():
                     kickoff=kickoff, story=story,
                 ))
                 added += 1
+            
+            # Сохраняем составы (lineups)
+            home_lineup = m.get('home_lineup') or m.get('home_lineups') or []
+            away_lineup = m.get('away_lineup') or m.get('away_lineups') or []
+            
+            # Удаляем старые составы для этого матча
+            db.query(MatchPlayer).filter(MatchPlayer.match_id == existing.id if existing else MatchPlayer.match_id == Match.id).delete()
+            
+            for player in home_lineup:
+                if isinstance(player, dict):
+                    db.add(MatchPlayer(
+                        match_id=existing.id if existing else Match.id,
+                        player_name=player.get('name', ''),
+                        player_number=player.get('number'),
+                        position=player.get('position'),
+                        team='home',
+                        is_lineup=True
+                    ))
+            
+            for player in away_lineup:
+                if isinstance(player, dict):
+                    db.add(MatchPlayer(
+                        match_id=existing.id if existing else Match.id,
+                        player_name=player.get('name', ''),
+                        player_number=player.get('number'),
+                        position=player.get('position'),
+                        team='away',
+                        is_lineup=True
+                    ))
         db.commit()
 
         if added + updated > 0:
