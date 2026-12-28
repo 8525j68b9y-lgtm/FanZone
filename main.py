@@ -342,6 +342,9 @@ def detect_status(m: dict) -> str:
                 now_ref = datetime.now(ko.tzinfo) if ko.tzinfo else datetime.utcnow()
                 if ko > now_ref:
                     return "scheduled"
+                # Защита от вранья SportScore: матч не может идти дольше 3ч от kickoff
+                if (now_ref - ko).total_seconds() > 3 * 3600:
+                    return "finished"
             except Exception:
                 pass
         return "live"
