@@ -1688,6 +1688,16 @@ def my_vote(match_id: int, user: User = Depends(get_current_user),
     return {"player_name": v.player_name}
 
 
+@app.get("/api/matches/{match_id}/players")
+def get_match_players(match_id: int, db: Session = Depends(get_db)):
+    m = db.query(Match).get(match_id)
+    if not m:
+        raise HTTPException(404, "Матч не найден")
+    players = db.query(MatchPlayer).filter(MatchPlayer.match_id == match_id).order_by(MatchPlayer.team, MatchPlayer.player_number).all()
+    home = [{"id": p.id, "name": p.player_name, "number": p.player_number, "position": p.position} for p in players if p.team == "home"]
+    away = [{"id": p.id, "name": p.player_name, "number": p.player_number, "position": p.position} for p in players if p.team == "away"]
+    return {"match_id": match_id, "has_lineup": len(players) > 0, "home": home, "away": away}
+
 @app.get("/api/matches/{match_id}/votes")
 def match_votes(match_id: int, db: Session = Depends(get_db)):
     rows = db.query(PlayerVote).filter(PlayerVote.match_id == match_id).all()
