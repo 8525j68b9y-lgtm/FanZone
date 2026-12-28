@@ -263,7 +263,7 @@ function setSubTab(name) {
 async function loadMatches() {
     let filterPanel = document.getElementById('fz-filter-panel');
     if (filterPanel === null) {
-        const container = document.querySelector('.matches-container') || document.body;
+        const anchor = document.getElementById('match-list');
         filterPanel = document.createElement('div');
         filterPanel.id = 'fz-filter-panel';
         filterPanel.style.cssText = 'display:flex; gap:10px; padding:10px; background:#2a2a2a; border-radius:8px; margin-bottom:15px; flex-wrap:wrap;';
@@ -271,7 +271,7 @@ async function loadMatches() {
             <input type="text" id="fz-search" placeholder="Поиск команды..." style="flex:1; min-width:150px; padding:6px; border-radius:4px; border:1px solid #444; background:#333; color:#fff;">
             <input type="date" id="fz-date" style="padding:6px; border-radius:4px; border:1px solid #444; background:#333; color:#fff;">
         `;
-        container.parentNode.insertBefore(filterPanel, container);
+        if (anchor) { anchor.parentNode.insertBefore(filterPanel, anchor); } else { document.body.prepend(filterPanel); }
         
         document.getElementById('fz-search').addEventListener('input', loadMatches);
         document.getElementById('fz-date').addEventListener('change', loadMatches);
@@ -283,7 +283,7 @@ async function loadMatches() {
     if (searchVal) url += '&search=' + encodeURIComponent(searchVal);
     if (dateVal) url += '&date=' + dateVal;
 
-    const list = await api("/api/matches");
+    const list = await api(url);
     const box = $("#match-list");
     const hide = state.user && state.user.spoiler_free;
 
