@@ -8,10 +8,24 @@
         return;
     }
 
-    window.loadMatches = async function() {
-        await origLoadMatches.apply(this, arguments);
-        try { await regroup(); } catch (e) { console.error("[league_group]", e); }
-    };
+    const moBox = document.querySelector("#match-list");
+    if (moBox) {
+        let busy = false;
+        const runRegroup = () => {
+            if (busy) return;
+            const cards = moBox.querySelectorAll(".match-card");
+            const headers = moBox.querySelectorAll(".league-header");
+            if (cards.length > 0 && headers.length === 0) {
+                busy = true;
+                Promise.resolve(regroup())
+                    .catch(e => console.error("[league_group]", e))
+                    .finally(() => { busy = false; });
+            }
+        };
+        const mo = new MutationObserver(runRegroup);
+        mo.observe(moBox, { childList: true });
+        runRegroup();
+    }
 
     async function regroup() {
         const box = document.querySelector("#match-list");
