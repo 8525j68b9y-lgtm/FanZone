@@ -2578,5 +2578,7 @@ async def _start_bg_sync():
 
 from achievements_extra import router as achievements_extra_router
 app.include_router(achievements_extra_router)
+from premium import router as premium_router
+app.include_router(premium_router)
 
 app.mount("/", StaticFiles(directory="static", html=True), name="static")

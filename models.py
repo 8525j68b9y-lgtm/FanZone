@@ -318,3 +318,14 @@ class LeagueStandings(Base):
     season = Column(Integer, index=True)
     data = Column(String)
     updated_at = Column(DateTime)
+
+
+class PremiumUser(Base):
+    __tablename__ = "premium_users"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), unique=True, index=True)
+    plan = Column(String, default="monthly")  # monthly / yearly / lifetime
+    starts_at = Column(DateTime)
+    expires_at = Column(DateTime, index=True)
+    is_active = Column(Boolean, default=True)
+    created_at = Column(DateTime)
