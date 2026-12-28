@@ -654,6 +654,19 @@ async function loadPrediction(matchId) {
     }
 }
 
+async function submitVote(matchId, playerId, playerName) {
+    try {
+        await api('/api/matches/' + matchId + '/vote', {
+            method: 'POST',
+            body: JSON.stringify({ player_id: parseInt(playerId), player_name: playerName })
+        });
+        alert('Голос принят: ' + playerName);
+        loadVotes(matchId);
+    } catch(e) {
+        alert('Ошибка: ' + e.message);
+    }
+}
+
 async function loadVotes(matchId) {
     const box = $("#vote-box");
     if (!state.user) {
