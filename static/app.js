@@ -16,6 +16,7 @@ const state = {
     currentLeague: null,
     filter: localStorage.getItem("fz_filter") || "top",
     viewProfileId: null,
+    teams: null,
 };
 
 const $ = (s) => document.querySelector(s);
@@ -169,7 +170,7 @@ function showAuthForm(mode) {
     ${isReg ? '<input id="f-email" placeholder="Email" type="email">' : ''}
     <input id="f-pass" type="password" placeholder="Пароль">
     ${isReg ? '<input id="f-pass2" type="password" placeholder="Пароль ещё раз">' : ''}
-    ${isReg ? '<input id="f-club" placeholder="Любимый клуб">' : ''}
+    ${isReg ? '<input id="f-club" placeholder="Любимый клуб" list="team-suggestions">' : ''}
     <button id="f-submit">${isReg ? "Создать" : "Войти"}</button>
     <button id="f-cancel">Отмена</button>
   `;
@@ -260,6 +261,21 @@ function setSubTab(name) {
     }
 }
 
+async function loadTeams(force) {
+    if (state.teams && force !== true) return state.teams;
+    let teams = [];
+    try { teams = await api("/api/teams"); } catch { }
+    state.teams = teams;
+    let dl = document.getElementById("team-suggestions");
+    if (!dl) {
+        dl = document.createElement("datalist");
+        dl.id = "team-suggestions";
+        document.body.appendChild(dl);
+    }
+    dl.innerHTML = teams.map(t => `<option value="${escapeHtml(t)}"></option>`).join("");
+    return teams;
+}
+
 async function loadMatches() {
     let filterPanel = document.getElementById('fz-filter-panel');
     if (filterPanel === null) {
@@ -268,13 +284,14 @@ async function loadMatches() {
         filterPanel.id = 'fz-filter-panel';
         filterPanel.style.cssText = 'display:flex; gap:10px; padding:10px; background:#2a2a2a; border-radius:8px; margin-bottom:15px; flex-wrap:wrap;';
         filterPanel.innerHTML = `
-            <input type="text" id="fz-search" placeholder="Поиск команды..." style="flex:1; min-width:150px; padding:6px; border-radius:4px; border:1px solid #444; background:#333; color:#fff;">
+            <input type="text" id="fz-search" placeholder="Поиск команды..." list="team-suggestions" style="flex:1; min-width:150px; padding:6px; border-radius:4px; border:1px solid #444; background:#333; color:#fff;">
             <input type="date" id="fz-date" style="padding:6px; border-radius:4px; border:1px solid #444; background:#333; color:#fff;">
         `;
         if (anchor) { anchor.parentNode.insertBefore(filterPanel, anchor); } else { document.body.prepend(filterPanel); }
         
         document.getElementById('fz-search').addEventListener('input', loadMatches);
         document.getElementById('fz-date').addEventListener('change', loadMatches);
+        loadTeams();
     }
 
     const searchVal = document.getElementById('fz-search')?.value || '';
@@ -1542,6 +1559,7 @@ setInterval(autoRefresh, 30000);
     }
     renderAuth();
     updateNotifBadge();
+    loadTeams();
     const list = await loadMatches();
 
     // Открыть матч из deep-link (#match-123)

@@ -2477,6 +2477,18 @@ def unequip_cosmetic(slot: str, user: User = Depends(get_current_user), db: Sess
     db.commit()
     return {"ok": True}
 
+# ---------- список команд (для автодополнения) ----------
+@app.get("/api/teams")
+def list_teams(db: Session = Depends(get_db)):
+    rows = db.query(Match.home_team, Match.away_team).all()
+    teams = set()
+    for h, a in rows:
+        if h and h.strip():
+            teams.add(h.strip())
+        if a and a.strip():
+            teams.add(a.strip())
+    return sorted(teams)
+
 # ---------- PWA ----------
 @app.get("/sw.js")
 def service_worker():
