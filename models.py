@@ -309,14 +309,3 @@ class UserCosmetic(Base):
     code = Column(String(50), nullable=False)
     purchased_at = Column(DateTime, server_default=func.now())
 
-
-
-class MatchPlayer(Base):
-    __tablename__ = 'match_players'
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    match_id = Column(Integer, ForeignKey('matches.id'), nullable=False)
-    player_name = Column(String(200), nullable=False)
-    player_number = Column(Integer)
-    position = Column(String(50))
-    team = Column(String(100))  # home или away
-    is_lineup = Column(Boolean, default=True)  # True если в стартовом составе

@@ -25,7 +25,6 @@ from jose import jwt
 
 from database import engine, SessionLocal
 from models import (
-    MatchPlayer,
     Base, User, Match, Message, MessageLike, Ban, Community, Post, Report,
     Prediction, PlayerVote, Achievement, UserAchievement,
     PredictionLeague, LeagueMember, Follow, Notification,
@@ -331,37 +330,6 @@ def parse_minute(m: dict) -> int:
 def detect_status(m: dict) -> str:
     raw = str(_pick(m, "status", default="")).lower()
     txt = str(_pick(m, "status_text", default="")).lower()
-    
-    # Защита от зависшего LIVE: 
-    # 1. Если минута > 120 (овертайм/пенальти) -> finished
-    # 2. Если kickoff был > 3 часов назад -> finished
-    lm = _pick(m, "live_minute", "minute")
-    if lm is not None:
-        s = str(lm).strip().upper()
-        # Парсим минуту (90+, 120+3, PEN, AET...)
-        base_min = 0
-        try:
-            if '+' in s:
-                base_min = int(s.split('+')[0])
-            elif s.isdigit():
-                base_min = int(s)
-            elif s in ('PEN', 'AET', 'SO'):
-                base_min = 120
-        except Exception:
-            pass
-            
-        if base_min > 120:
-            return "finished"
-            
-    raw_time = _pick(m, "time", "date", "start_time", "kickoff", "start")
-    if raw_time:
-        try:
-            ko = datetime.fromisoformat(str(raw_time).replace("Z", "+00:00"))
-            now_ref = datetime.now(ko.tzinfo) if ko.tzinfo else datetime.utcnow()
-            if (now_ref - ko).total_seconds() > 3 * 3600:
-                return "finished"
-        except Exception:
-            pass
     if raw in ("finished", "ft", "fulltime", "full_time", "ended", "afterpenalties") \
        or "finished" in txt or txt in ("ft", "aet", "завершён", "завершен", "окончен"):
         return "finished"
@@ -536,35 +504,6 @@ async def sync_matches():
                     kickoff=kickoff, story=story,
                 ))
                 added += 1
-            
-            # Сохраняем составы (lineups)
-            home_lineup = m.get('home_lineup') or m.get('home_lineups') or []
-            away_lineup = m.get('away_lineup') or m.get('away_lineups') or []
-            
-            # Удаляем старые составы для этого матча
-            db.query(MatchPlayer).filter(MatchPlayer.match_id == existing.id if existing else MatchPlayer.match_id == Match.id).delete()
-            
-            for player in home_lineup:
-                if isinstance(player, dict):
-                    db.add(MatchPlayer(
-                        match_id=existing.id if existing else Match.id,
-                        player_name=player.get('name', ''),
-                        player_number=player.get('number'),
-                        position=player.get('position'),
-                        team='home',
-                        is_lineup=True
-                    ))
-            
-            for player in away_lineup:
-                if isinstance(player, dict):
-                    db.add(MatchPlayer(
-                        match_id=existing.id if existing else Match.id,
-                        player_name=player.get('name', ''),
-                        player_number=player.get('number'),
-                        position=player.get('position'),
-                        team='away',
-                        is_lineup=True
-                    ))
         db.commit()
 
         if added + updated > 0:
@@ -1631,7 +1570,7 @@ def stat_predictions_summary(match_id: int, db: Session = Depends(get_db)):
 
 # ---------- голосование ----------
 @app.post("/api/matches/{match_id}/vote")
-def save_vote(match_id: int, data: dict,
+def save_vote(match_id: int, data: VoteIn,
               user: User = Depends(get_current_user),
               db: Session = Depends(get_db)):
     if not user.is_verified:
@@ -1641,29 +1580,14 @@ def save_vote(match_id: int, data: dict,
     m = db.query(Match).get(match_id)
     if not m:
         raise HTTPException(404, "Матч не найден")
-    if m.status != "finished":
-        raise HTTPException(400, "Голосование доступно только после завершения матча")
-    
-    player_id = data.get("player_id")
-    name = None
-    
-    if player_id:
-        player = db.query(MatchPlayer).filter(
-            MatchPlayer.id == player_id, MatchPlayer.match_id == match_id
-        ).first()
-        if player:
-            name = player.player_name
-    
+    name = data.player_name.strip()
     if not name:
-        name = str(data.get("player_name", "")).strip()
-        if not name:
-            raise HTTPException(400, "Имя игрока обязательно")
-        if len(name) > 80:
-            raise HTTPException(400, "Слишком длинное имя")
-        ok, err = check_text(name)
-        if not ok:
-            raise HTTPException(400, err)
-    
+        raise HTTPException(400, "Имя игрока обязательно")
+    if len(name) > 80:
+        raise HTTPException(400, "Слишком длинное имя")
+    ok, err = check_text(name)
+    if not ok:
+        raise HTTPException(400, err)
     v = db.query(PlayerVote).filter(
         PlayerVote.user_id == user.id, PlayerVote.match_id == match_id
     ).first()
@@ -1687,16 +1611,6 @@ def my_vote(match_id: int, user: User = Depends(get_current_user),
         return None
     return {"player_name": v.player_name}
 
-
-@app.get("/api/matches/{match_id}/players")
-def get_match_players(match_id: int, db: Session = Depends(get_db)):
-    m = db.query(Match).get(match_id)
-    if not m:
-        raise HTTPException(404, "Матч не найден")
-    players = db.query(MatchPlayer).filter(MatchPlayer.match_id == match_id).order_by(MatchPlayer.team, MatchPlayer.player_number).all()
-    home = [{"id": p.id, "name": p.player_name, "number": p.player_number, "position": p.position} for p in players if p.team == "home"]
-    away = [{"id": p.id, "name": p.player_name, "number": p.player_number, "position": p.position} for p in players if p.team == "away"]
-    return {"match_id": match_id, "has_lineup": len(players) > 0, "home": home, "away": away}
 
 @app.get("/api/matches/{match_id}/votes")
 def match_votes(match_id: int, db: Session = Depends(get_db)):
@@ -2576,7 +2490,6 @@ def manifest():
 
 
 # ---------- статика ----------
-app.mount("/", StaticFiles(directory="static", html=True), name="static")
 from chat_extra import router as chat_extra_router
 app.include_router(chat_extra_router)
 
@@ -2643,3 +2556,5 @@ async def _start_bg_sync():
 
 from achievements_extra import router as achievements_extra_router
 app.include_router(achievements_extra_router)
+
+app.mount("/", StaticFiles(directory="static", html=True), name="static")

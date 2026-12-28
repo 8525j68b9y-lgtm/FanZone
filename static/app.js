@@ -654,83 +654,64 @@ async function loadPrediction(matchId) {
     }
 }
 
-async function submitVote(matchId, playerId, playerName) {
-    try {
-        await api('/api/matches/' + matchId + '/vote', {
-            method: 'POST',
-            body: JSON.stringify({ player_id: parseInt(playerId), player_name: playerName })
-        });
-        alert('Голос принят: ' + playerName);
-        loadVotes(matchId);
-    } catch(e) {
-        alert('Ошибка: ' + e.message);
-    }
-}
-
 async function loadVotes(matchId) {
-    const box = document.getElementById('vote-box');
-    if (state.user === null || state.user === undefined) {
-        box.innerHTML = '<p>Войдите, чтобы голосовать.</p>';
+    const box = $("#vote-box");
+    if (!state.user) {
+        box.innerHTML = "<p>Войдите, чтобы голосовать.</p>";
         return;
     }
-    if (state.user.is_verified !== true) {
-        box.innerHTML = '<p>Подтвердите email в профиле, чтобы голосовать.</p>';
+    if (!state.user.is_verified) {
+        box.innerHTML = "<p>Подтвердите email в профиле, чтобы голосовать.</p>";
         return;
     }
-
+    const votes = await api(`/api/matches/${matchId}/votes`);
+    const mine = await api(`/api/matches/${matchId}/vote/me`);
     const match = state.currentMatchData;
-    console.log('[VOTE] Match:', match?.home_team, '| Status:', match?.status);
 
-    // Только для finished матчей
-    if (match && match.status !== 'finished') {
-        box.innerHTML = '<p style="text-align:center;color:#aaa;padding:20px;">🏁 Голосование откроется после завершения матча</p>';
-        return;
-    }
+    const list = votes.length ? votes.map(v => `
+    <div class="vote-item">
+      <b>${escapeHtml(v.player_name)}</b>
+      <span>${v.count} голос${v.count === 1 ? "" : (v.count >= 2 && v.count <= 4) ? "а" : "ов"}</span>
+    </div>
+  `).join("") : "<i>Пока никто не голосовал</i>";
 
-    // Загружаем составы
-    let playersData = null;
-    try {
-        playersData = await api('/api/matches/' + matchId + '/players');
-    } catch(e) {}
+    box.innerHTML = `
+    <div class="vote-form">
+      <label>Ваш лучший игрок матча ${escapeHtml(match.home_team)} — ${escapeHtml(match.away_team)}:</label>
+      <div class="vote-row">
+        <input id="vote-name" placeholder='Например: "Соболев" или "№10 Зенит"' value="${mine ? escapeHtml(mine.player_name) : ""}">
+        <button id="vote-save">${mine ? "Изменить голос" : "Голосовать"}</button>
+      </div>
+    </div>
+    <h4 style="margin:16px 0 8px">Голоса болельщиков</h4>
+    <div class="vote-list">${list}</div>
+  `;
 
-    const votes = await api('/api/matches/' + matchId + '/votes');
-    const mine = await api('/api/matches/' + matchId + '/vote/me');
-
-    // Если есть составы — рендерим список
-    if (playersData && playersData.has_lineup) {
-        const homePlayers = playersData.home || [];
-        const awayPlayers = playersData.away || [];
-
-        const renderTeam = (teamName, players) => {
-            if (players.length === 0) return '';
-            let html = '<h4 style="margin:15px 0 8px;color:#6aa7ff;">' + escapeHtml(teamName) + '</h4>';
-            for (const p of players) {
-                const isMine = mine && mine.player_name === p.name;
-                const voteCount = votes.filter(v => v.player_name === p.name).length;
-                html += '<div class="player-vote-item' + (isMine ? ' my-vote' : '') + '" ' +
-                    'onclick="submitVote(' + matchId + ', ' + p.id + ', \'' + escapeHtml(p.name).replace(/'/g, '\\'') + '\')" ' +
-                    'style="display:flex;align-items:center;gap:10px;padding:8px 12px;margin:4px 0;background:' + (isMine ? '#2a4a2a' : '#2a2a2a') + ';border-radius:6px;cursor:pointer;border:1px solid ' + (isMine ? '#4a8a4a' : '#444') + ';">' +
-                    '<span style="font-weight:bold;width:30px;text-align:center;color:#888;">' + (p.number || '-') + '</span>' +
-                    '<span style="flex:1;font-weight:500;">' + escapeHtml(p.name) + (p.position ? ' <small style="color:#666;">(' + escapeHtml(p.position) + ')</small>' : '') + '</span>' +
-                    '<span style="color:#6aa7ff;font-size:13px;">🗳 ' + voteCount + '</span>' +
-                    (isMine ? '<span style="color:#4a8a4a;font-size:12px;">✓ Ваш выбор</span>' : '') +
-                    '</div>';
-            }
-            return html;
-        };
-
-        box.innerHTML = '<div style="padding:10px;">' +
-            '<h3 style="margin-bottom:10px;color:#fff;">🏆 Лучший игрок матча</h3>' +
-            renderTeam(match?.home_team || 'Хозяева', homePlayers) +
-            renderTeam(match?.away_team || 'Гости', awayPlayers) +
-            '</div>';
-        return;
-    }
-
-    // Нет составов
-    box.innerHTML = '<p style="text-align:center;color:#aaa;padding:20px;">⚠️ Составы матча не загружены. Голосование недоступно.</p>';
+    $("#vote-save").onclick = async () => {
+        try {
+            const name = $("#vote-name").value.trim();
+            if (!name) return alert("Введите имя игрока");
+            const res = await api(`/api/matches/${matchId}/vote`, {
+                method: "POST",
+                body: JSON.stringify({ player_name: name }),
+            });
+            showNewAchievements(res.new_achievements);
+            loadVotes(matchId);
+        } catch (e) { alert(e.message); }
+    };
 }
 
+// --- Stats ---
+function renderForm(form, team) {
+    if (!form.length) return `<div style="color:#7a8794;font-size:12px">Нет данных</div>`;
+    return `<div class="form-row">` + form.map(f => {
+        const cls = f.result === "W" ? "form-w" : f.result === "D" ? "form-d" : "form-l";
+        const title = `${f.is_home ? "Дома" : "В гостях"} ${f.gf}:${f.ga} против ${f.opponent}`;
+        return `<span class="form-item ${cls}" title="${escapeHtml(title)}">${f.result}</span>`;
+    }).join("") + `</div>`;
+}
+
+async function loadStats(matchId) {
     const box = $("#stats-box");
     box.innerHTML = `<div class="empty-state">Загружаем статистику…</div>`;
     try {
