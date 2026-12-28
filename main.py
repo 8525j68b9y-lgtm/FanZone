@@ -392,6 +392,7 @@ async def sync_matches():
 
     import datetime as _dt
     _now = _dt.datetime.now(_dt.timezone.utc)
+    _yesterday = (_now - _dt.timedelta(days=1)).strftime("%Y-%m-%d")
     _today = _now.strftime("%Y-%m-%d")
     _tomorrow = (_now + _dt.timedelta(days=1)).strftime("%Y-%m-%d")
     _day_after = (_now + _dt.timedelta(days=2)).strftime("%Y-%m-%d")
@@ -400,13 +401,19 @@ async def sync_matches():
         live = await _fetch(client, {"sport": "football", "status": "live", "limit": 100})
         tomorrow_m = await _fetch(client, {"sport": "football", "limit": 200, "date": _tomorrow})
         day_after_m = await _fetch(client, {"sport": "football", "limit": 200, "date": _day_after})
-        today_m = []
+        today_m = await _fetch(client, {"sport": "football", "limit": 50, "date": _today})
+        if not today_m:
+            today_m = await _fetch(client, {"sport": "football", "limit": 25, "date": _today})
+        if not today_m:
+            today_m = await _fetch(client, {"sport": "football", "limit": 10, "date": _today})
         base = []
-        yesterday_m = []
+        yesterday_m = await _fetch(client, {"sport": "football", "limit": 50, "date": _yesterday})
+        if not yesterday_m:
+            yesterday_m = await _fetch(client, {"sport": "football", "limit": 25, "date": _yesterday})
 
     # Объединяем: base, yesterday, today, tomorrow, live (live перезаписывает)
     combined = {}
-    for src in (base, yesterday_m, today_m, tomorrow_m, live):
+    for src in (base, yesterday_m, today_m, tomorrow_m, day_after_m, live):
         for m in src:
             if not isinstance(m, dict):
                 continue
@@ -414,7 +421,7 @@ async def sync_matches():
             combined[key] = m
 
     matches = list(combined.values())
-    logger.info(f"[SYNC] live:{len(live)} tmr:{len(tomorrow_m)} day_after:{len(day_after_m) if "day_after_m" in dir() else 0} combined:{len(matches)}")
+    logger.info(f"[SYNC] live:{len(live)} today:{len(today_m)} yest:{len(yesterday_m)} tmr:{len(tomorrow_m)} day_after:{len(day_after_m)} combined:{len(matches)}")
 
     payload = {"matches": matches}
     # далее — существующая логика (она ожидает matches)
