@@ -56,7 +56,7 @@
   }
 
   function attachToProfile() {
-    const profile = document.querySelector('#profile, .profile, [data-tab="profile"], .profile-page, .user-profile');
+    const profile = document.querySelector('#tab-profile');
     if (!profile) return;
     if (profile.querySelector('.fz-ach-section')) return;
     renderAchievements(profile);
