@@ -1050,6 +1050,10 @@ def serialize_match(m: Match):
 def list_matches(limit: int = Query(800, le=2000), db: Session = Depends(get_db)):
     settle_predictions(db)
     rows = db.query(Match).all()
+    from datetime import datetime, timedelta, timezone
+    now = datetime.now(timezone.utc)
+    cutoff = now + timedelta(hours=24)
+    rows = [m for m in rows if not (m.status == "scheduled" and m.kickoff and (m.kickoff.replace(tzinfo=timezone.utc) if m.kickoff.tzinfo is None else m.kickoff) > cutoff)]
     def _sort_key(m):
         tier = _league_tier(m.league)
         order = {"live": 0, "scheduled": 1, "finished": 2}.get(m.status, 3)
