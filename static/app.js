@@ -276,6 +276,30 @@ async function loadTeams(force) {
     return teams;
 }
 
+function getLeagueFlag(league) {
+    let low = String(league || "").toLowerCase();
+    try { low = low.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); } catch(e) {}
+    const map = window.LEAGUE_FLAGS_MAP || {};
+    const keys = Object.keys(map).sort((a, b) => b.length - a.length);
+    for (const key of keys) {
+        if (low.includes(key)) return map[key];
+    }
+    return "⚽";
+}
+
+function addLeagueFlags() {
+    document.querySelectorAll('.match-league').forEach(el => {
+        if (el.dataset.flagged) return;
+        el.dataset.flagged = '1';
+        const leagueName = el.textContent.trim();
+        const flag = getLeagueFlag(leagueName);
+        const flagSpan = document.createElement('span');
+        flagSpan.style.cssText = 'margin-right:6px;';
+        flagSpan.textContent = flag;
+        el.insertBefore(flagSpan, el.firstChild);
+    });
+}
+
 async function loadMatches() {
     let filterPanel = document.getElementById('fz-filter-panel');
     if (filterPanel === null) {
@@ -415,6 +439,8 @@ async function loadMatches() {
             if (match) openMatch(id, match);
         };
     });
+
+    addLeagueFlags();
 
     return list;
 }
