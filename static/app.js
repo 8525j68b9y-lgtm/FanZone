@@ -667,19 +667,6 @@ async function submitVote(matchId, playerId, playerName) {
     }
 }
 
-async function submitVote(matchId, playerId, playerName) {
-    try {
-        await api('/api/matches/' + matchId + '/vote', {
-            method: 'POST',
-            body: JSON.stringify({ player_id: parseInt(playerId), player_name: playerName })
-        });
-        alert('Голос принят: ' + playerName);
-        loadVotes(matchId);
-    } catch(e) {
-        alert('Ошибка: ' + e.message);
-    }
-}
-
 async function loadVotes(matchId) {
     const box = document.getElementById('vote-box');
     if (state.user === null || state.user === undefined) {
@@ -744,18 +731,6 @@ async function loadVotes(matchId) {
     box.innerHTML = '<p style="text-align:center;color:#aaa;padding:20px;">⚠️ Составы матча не загружены. Голосование недоступно.</p>';
 }
 
-
-// --- Stats ---
-function renderForm(form, team) {
-    if (!form.length) return `<div style="color:#7a8794;font-size:12px">Нет данных</div>`;
-    return `<div class="form-row">` + form.map(f => {
-        const cls = f.result === "W" ? "form-w" : f.result === "D" ? "form-d" : "form-l";
-        const title = `${f.is_home ? "Дома" : "В гостях"} ${f.gf}:${f.ga} против ${f.opponent}`;
-        return `<span class="form-item ${cls}" title="${escapeHtml(title)}">${f.result}</span>`;
-    }).join("") + `</div>`;
-}
-
-async function loadStats(matchId) {
     const box = $("#stats-box");
     box.innerHTML = `<div class="empty-state">Загружаем статистику…</div>`;
     try {
