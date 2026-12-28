@@ -284,13 +284,26 @@ async function loadMatches() {
         filterPanel.id = 'fz-filter-panel';
         filterPanel.style.cssText = 'display:flex; gap:10px; padding:10px; background:#2a2a2a; border-radius:8px; margin-bottom:15px; flex-wrap:wrap;';
         filterPanel.innerHTML = `
-            <input type="text" id="fz-search" placeholder="Поиск команды..." list="team-suggestions" style="flex:1; min-width:150px; padding:6px; border-radius:4px; border:1px solid #444; background:#333; color:#fff;">
+            <div style="flex:1; min-width:150px; position:relative;">
+            <input type="text" id="fz-search" placeholder="Поиск команды..." list="team-suggestions" style="width:100%; padding:6px 28px 6px 6px; border-radius:4px; border:1px solid #444; background:#333; color:#fff; box-sizing:border-box;">
+            <button id="fz-search-clear" style="position:absolute; right:6px; top:50%; transform:translateY(-50%); background:none; border:none; color:#888; font-size:18px; cursor:pointer; display:none; padding:0 4px; line-height:1;">&times;</button>
+        </div>
             <input type="date" id="fz-date" style="padding:6px; border-radius:4px; border:1px solid #444; background:#333; color:#fff;">
         `;
         if (anchor) { anchor.parentNode.insertBefore(filterPanel, anchor); } else { document.body.prepend(filterPanel); }
         
         document.getElementById('fz-search').addEventListener('input', loadMatches);
         document.getElementById('fz-date').addEventListener('change', loadMatches);
+        const clearBtn = document.getElementById('fz-search-clear');
+        const searchInput = document.getElementById('fz-search');
+        clearBtn.onclick = () => {
+            searchInput.value = '';
+            clearBtn.style.display = 'none';
+            loadMatches();
+        };
+        searchInput.addEventListener('input', () => {
+            clearBtn.style.display = searchInput.value ? 'block' : 'none';
+        });
         loadTeams();
     }
 
