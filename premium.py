@@ -1,9 +1,9 @@
 from datetime import datetime, timedelta
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from database import get_db
+from auth import get_db, get_current_user
 from models import PremiumUser, User
-from auth import get_current_user  # импорт твоей функции авторизации
+  # импорт твоей функции авторизации
 
 router = APIRouter(prefix="/api/premium", tags=["premium"])
 

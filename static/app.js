@@ -1265,12 +1265,29 @@ async function loadProfile(userId = null) {
     const targetId = userId || state.user.id;
     const isSelf = targetId === state.user.id;
 
+    let myPremium = { active: false };
+    let premiumStatusHtml = '<p style="color:white;margin:8px 0;">❌ Не активен</p>';
+    if (isSelf) {
+        try { myPremium = await api("/api/premium/status"); } catch { }
+        premiumStatusHtml = myPremium.active
+            ? `<p style="color:white;margin:8px 0;">✅ Активен до ${new Date(myPremium.expires_at).toLocaleDateString()} (${myPremium.days_left} дн.)</p>`
+            : '<p style="color:white;margin:8px 0;">❌ Не активен</p>';
+    }
+
     let u, me;
     try {
         u = await api(`/api/users/${targetId}`);
         me = isSelf ? await api("/api/me") : null;
     } catch (e) {
-        box.innerHTML = `<div class="empty-state">${escapeHtml(e.message)}</div>`;
+            let myPremium = { active: false };
+    if (isSelf) {
+        try { myPremium = await api("/api/premium/status"); } catch { }
+    }
+    const premiumStatusHtml = myPremium.active
+        ? `<p style="color:white;margin:8px 0;">✅ Активен до ${new Date(myPremium.expires_at).toLocaleDateString()} (${myPremium.days_left} дн.)</p>`
+        : `<p style="color:white;margin:8px 0;">❌ Не активен</p>`;
+
+box.innerHTML = `<div class="empty-state">${escapeHtml(e.message)}</div>`;
         return;
     }
 
@@ -1364,18 +1381,6 @@ async function loadProfile(userId = null) {
         Режим «без спойлеров» (скрывать счёт в списке матчей)
       </label>
   ` : (u.bio ? `<p style="margin-top:16px"><i>${escapeHtml(u.bio)}</i></p>` : "");
-
-    // Загружаем статус премиума для себя
-    let myPremium = { active: false };
-    if (isSelf) {
-        try {
-            myPremium = await api("/api/premium/status");
-        } catch { }
-    }
-
-    const premiumStatusHtml = myPremium.active 
-        ? `<p style="color:white;margin:8px 0;">✅ Активен до ${new Date(myPremium.expires_at).toLocaleDateString()} (${myPremium.days_left} дн.)</p>`
-        : `<p style="color:white;margin:8px 0;">❌ Не активен</p>`;
 
     const backBtn = !isSelf ? `<button id="back-to-me" class="btn-secondary" style="margin-bottom:12px">← Вернуться в свой профиль</button>` : "";
 

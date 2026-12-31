@@ -129,3 +129,73 @@ Object.assign(window.LEAGUE_FLAGS_MAP, {
     "tanzania": "🇹🇿", "uganda": "🇺🇬", "ethiopia": "🇪🇹",
     "australia": "🇦🇺", "new zealand": "🇳🇿", "fiji": "🇫🇯",
 });
+Object.assign(window.LEAGUE_FLAGS_MAP, {
+    "liberia": "🇱🇷", "liberian": "🇱🇷",
+    "sierra leone": "🇸🇱", "gambia": "🇬🇲",
+    "guinea": "🇬🇳", "guinea-bissau": "🇬🇼",
+    "cape verde": "🇨🇻", "sao tome": "🇸🇹",
+    "equatorial guinea": "🇬🇶", "gabon": "🇬🇦",
+    "congo": "🇨🇬", "dr congo": "🇨🇩",
+    "central african": "🇨🇫", "chad": "🇹🇩",
+    "sudan": "🇸🇩", "south sudan": "🇸🇸",
+    "eritrea": "🇪🇷", "djibouti": "🇩🇯",
+    "somalia": "🇸🇴", "rwanda": "🇷🇼",
+    "burundi": "🇧🇮", "comoros": "🇰🇲",
+    "madagascar": "🇲🇬", "mauritius": "🇲🇺",
+    "seychelles": "🇸🇨", "reunion": "🇷🇪",
+    "mayotte": "🇾🇹",
+});
+Object.assign(window.LEAGUE_FLAGS_MAP, {
+    "laos": "🇱🇦", "brunei": "🇧🇳",
+    "east timor": "🇹🇱", "timor-leste": "🇹🇱",
+    "papua new guinea": "🇵🇬",
+    "solomon islands": "🇸🇧", "vanuatu": "🇻🇺",
+    "new caledonia": "🇳🇨", "tahiti": "🇵🇫",
+    "samoa": "🇼🇸", "tonga": "🇹🇴",
+    "cook islands": "🇨🇰", "american samoa": "🇦🇸",
+    "guam": "🇬🇺", "northern mariana": "🇲🇵",
+    "palau": "🇵🇼", "micronesia": "🇫🇲",
+    "kiribati": "🇰🇮", "nauru": "🇳🇷",
+    "tuvalu": "🇹🇻", "marshall islands": "🇲🇭",
+});
+Object.assign(window.LEAGUE_FLAGS_MAP, {
+    "guatemala": "🇬🇹", "belize": "🇧🇿",
+    "honduras": "🇭🇳", "el salvador": "🇸🇻",
+    "nicaragua": "🇳🇮", "cuba": "🇨🇺",
+    "haiti": "🇭🇹", "dominican republic": "🇩🇴",
+    "jamaica": "🇯🇲", "trinidad": "🇹🇹",
+    "barbados": "🇧🇧", "bahamas": "🇧🇸",
+    "bermuda": "🇧🇲", "cayman islands": "🇰🇾",
+    "bermuda": "🇧🇲", "aruba": "🇦🇼",
+    "curacao": "🇨🇼", "sint maarten": "🇸🇽",
+    "grenada": "🇬🇩", "saint lucia": "🇱🇨",
+    "saint vincent": "🇻🇨", "antigua": "🇦🇬",
+    "dominica": "🇩🇲", "saint kitts": "🇰🇳",
+    "anguilla": "🇦🇮", "montserrat": "🇲🇸",
+    "british virgin islands": "🇻🇬",
+    "us virgin islands": "🇻🇮",
+    "puerto rico": "🇵🇷",
+});
+Object.assign(window.LEAGUE_FLAGS_MAP, {
+    "guyana": "🇬🇾", "suriname": "🇸🇷",
+    "french guiana": "🇬🇫",
+    "falkland islands": "🇫🇰",
+});
+Object.assign(window.LEAGUE_FLAGS_MAP, {
+    "gibraltar": "🇬🇮", "faroe islands": "🇫🇴",
+    "greenland": "🇬🇱", "svalbard": "🇸🇯",
+    "jan mayen": "🇸🇯", "aland islands": "🇦🇽",
+    "isle of man": "🇮🇲", "jersey": "🇯🇪",
+    "guernsey": "🇬🇬", "sark": "🇬🇬",
+    "herm": "🇬🇬", "alderney": "🇬🇬",
+});
+Object.assign(window.LEAGUE_FLAGS_MAP, {
+    "women": "👩", "ladies": "👩", "female": "👩",
+    "u21": "🔵", "u20": "🔵", "u19": "🔵",
+    "u18": "🔵", "u17": "🔵", "u16": "🔵",
+    "youth": "🔵", "junior": "🔵",
+    "reserve": "🟡", "b team": "🟡",
+    "amateur": "🟢", "regional": "🟢",
+    "district": "🟢", "local": "🟢",
+    "community": "🟢", "city": "🟢",
+});

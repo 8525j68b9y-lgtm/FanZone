@@ -4,57 +4,66 @@ import httpx
 from datetime import datetime, timedelta
 from models import LeagueStandings
 
-API_KEY = os.getenv("API_FOOTBALL_KEY", "")
-BASE = "https://api.api-sports.io/football"
+# Читаем .env напрямую (без python-dotenv)
+def _load_env():
+    try:
+        for line in open(".env", encoding="utf-8"):
+            if line.strip().startswith("FOOTBALL_DATA_KEY="):
+                return line.split("=", 1)[1].strip()
+    except FileNotFoundError:
+        pass
+    return ""
 
-# Маппинг названия лиги (как в SportScore) -> league_id в API-Football.
-# Новые лиги добавляй сюда: id смотри на https://dashboard.api-football.com/football/leagues
-LEAGUE_IDS = {
-    "english premier league": 39,
-    "premier league": 39,
-    "championship": 40,
-    "la liga": 140,
-    "spanish la liga": 140,
-    "segunda division": 141,
-    "serie a": 135,
-    "italian serie a": 135,
-    "serie b": 136,
-    "bundesliga": 78,
-    "german bundesliga": 78,
-    "2. bundesliga": 79,
-    "ligue 1": 61,
-    "french ligue 1": 61,
-    "ligue 2": 62,
-    "uefa champions league": 2,
-    "champions league": 2,
-    "uefa europa league": 3,
-    "europa league": 3,
-    "eredivisie": 88,
-    "dutch eredivisie": 88,
-    "primeira liga": 94,
-    "portuguese primeira liga": 94,
-    "turkish super lig": 203,
-    "super lig": 203,
-    "belgian pro league": 135,
-    "scottish premiership": 178,
-    "russian premier league": 235,
-    "premier liga": 235,
-    "brasileirao": 71,
-    "liga mx": 262,
-    "major league soccer": 253,
-    "mls": 253,
-    "saudi pro league": 307,
-    "j1 league": 98,
-    "k league": 287,
-    "greek super league": 179,
-    "danish superliga": 103,
-    "swedish allsvenskan": 126,
-    "norwegian eliteserien": 124,
-    "polish ekstraklasa": 162,
-    "czech first league": 197,
-    "ukrainian premier league": 255,
-    "swiss super league": 209,
-    "austrian bundesliga": 160,
+API_KEY = _load_env()
+BASE = "https://api.football-data.org/v4"
+
+# Маппинг названия лиги -> код в football-data.org
+LEAGUE_CODES = {
+    "english premier league": "PL",
+    "premier league": "PL",
+    "championship": "ELC",
+    "la liga": "PD",
+    "spanish la liga": "PD",
+    "segunda division": "SD",
+    "serie a": "SA",
+    "italian serie a": "SA",
+    "serie b": "SB",
+    "bundesliga": "BL1",
+    "german bundesliga": "BL1",
+    "2. bundesliga": "BL2",
+    "ligue 1": "FL1",
+    "french ligue 1": "FL1",
+    "ligue 2": "FL2",
+    "uefa champions league": "CL",
+    "champions league": "CL",
+    "uefa europa league": "EL",
+    "europa league": "EL",
+    "eredivisie": "ERE",
+    "dutch eredivisie": "ERE",
+    "primeira liga": "PPL",
+    "portuguese primeira liga": "PPL",
+    "turkish super lig": "BSA",
+    "super lig": "BSA",
+    # "belgian pro league": "BSA",  # не в бесплатном плане
+    "scottish premiership": "SPL",
+    "russian premier league": "RPL",
+    "premier liga": "RPL",
+    "brasileirao": "BSA",
+    "liga mx": "MEX",
+    "major league soccer": "MLS",
+    "mls": "MLS",
+    "saudi pro league": "BSA",
+    "j1 league": "JPL",
+    "k league": "KOR",
+    "greek super league": "GRC",
+    "danish superliga": "DNK",
+    "swedish allsvenskan": "SWE",
+    "norwegian eliteserien": "NOR",
+    "polish ekstraklasa": "POL",
+    "czech first league": "CZE",
+    "ukrainian premier league": "UKR",
+    "swiss super league": "CHE",
+    "austrian bundesliga": "AUT",
 }
 
 
@@ -62,23 +71,18 @@ def _norm(name):
     return " ".join((name or "").lower().strip().split())
 
 
-def _season():
-    now = datetime.utcnow()
-    return now.year if now.month >= 7 else now.year - 1
-
-
 def get_standings(league_name, db):
-    # Возвращает таблицу лиги в формате, совместимом с локальной league_table,
-    # или None (тогда используем локальную).
+    """Возвращает таблицу лиги в формате, совместимом с локальной league_table,
+    или None (тогда используем локальную)."""
     if not API_KEY:
+        print(f"[api_football] API_KEY не задан")
         return None
-    lid = LEAGUE_IDS.get(_norm(league_name))
-    if not lid:
+    code = LEAGUE_CODES.get(_norm(league_name))
+    if not code:
+        print(f"[api_football] Лига '{league_name}' не в маппинге")
         return None
-    season = _season()
     cached = db.query(LeagueStandings).filter(
         LeagueStandings.league == _norm(league_name),
-        LeagueStandings.season == season,
     ).first()
     fresh = cached and cached.updated_at and (
         datetime.utcnow() - cached.updated_at
@@ -90,36 +94,31 @@ def get_standings(league_name, db):
             pass
     try:
         r = httpx.get(
-            f"{BASE}/standings",
-            params={"league": lid, "season": season},
-            headers={"x-apisports-key": API_KEY},
+            f"{BASE}/competitions/{code}/standings",
+            headers={"X-Auth-Token": API_KEY},
             timeout=10,
         )
         r.raise_for_status()
         j = r.json()
-        if j.get("errors"):
+        standings = j.get("standings") or []
+        if not standings:
+            print(f"[api_football] standings пустой для {code}")
             return json.loads(cached.data) if cached else None
-        resp = j.get("response") or []
-        if not resp:
-            return json.loads(cached.data) if cached else None
-        groups = resp[0].get("league", {}).get("standings") or []
-        if not groups:
-            return json.loads(cached.data) if cached else None
+        # Берём первую таблицу (обычно TOTAL)
+        table = standings[0].get("table") or []
         rows = []
-        for t in groups[0]:
-            all_ = t.get("all", {}) or {}
-            goals = all_.get("goals", {}) or {}
+        for t in table:
             rows.append({
-                "position": t.get("rank", 0),
+                "position": t.get("position", 0),
                 "team": t.get("team", {}).get("name", "?"),
-                "played": all_.get("played", 0),
-                "w": all_.get("win", 0),
-                "d": all_.get("draw", 0),
-                "l": all_.get("loss", 0),
-                "gf": goals.get("for", 0),
-                "ga": goals.get("against", 0),
+                "played": t.get("playedGames", 0),
+                "w": t.get("won", 0),
+                "d": t.get("draw", 0),
+                "l": t.get("lost", 0),
+                "gf": t.get("goalsFor", 0),
+                "ga": t.get("goalsAgainst", 0),
                 "pts": t.get("points", 0),
-                "gd": t.get("goalsDiff", 0),
+                "gd": t.get("goalDifference", 0),
             })
         rows.sort(key=lambda x: (-x["pts"], -x["gd"], -x["gf"]))
         for i, x in enumerate(rows):
@@ -129,11 +128,13 @@ def get_standings(league_name, db):
             cached.updated_at = datetime.utcnow()
         else:
             db.add(LeagueStandings(
-                league=_norm(league_name), season=season,
+                league=_norm(league_name),
                 data=json.dumps(rows, ensure_ascii=False),
                 updated_at=datetime.utcnow(),
             ))
         db.commit()
+        print(f"[api_football] Таблица {code} загружена: {len(rows)} команд")
         return rows
-    except Exception:
+    except Exception as e:
+        print(f"[api_football] Ошибка запроса: {e}")
         return json.loads(cached.data) if cached else None
