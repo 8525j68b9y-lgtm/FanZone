@@ -1690,3 +1690,23 @@ setInterval(autoRefresh, 30000);
         }
     }
 })();
+// Делегированный обработчик кликов по названиям команд
+document.addEventListener('click', function(e) {
+    const teamNameEl = e.target.closest('.team-name');
+    if (teamNameEl && teamNameEl.closest('.match-card')) {
+        e.stopPropagation();
+        const matchCard = teamNameEl.closest('.match-card');
+        const matchId = Number(matchCard.dataset.id);
+        
+        // Определяем, на какую команду кликнули
+        const isHome = teamNameEl.closest('.match-home');
+        const match = state.matches?.find(m => m.id === matchId);
+        
+        if (match) {
+            const teamName = isHome ? match.home_team : match.away_team;
+            if (teamName && typeof openTeamPage === 'function') {
+                openTeamPage(teamName);
+            }
+        }
+    }
+});

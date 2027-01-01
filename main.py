@@ -33,6 +33,7 @@ from auth import get_db, hash_password, verify_password, create_token, get_curre
 from moderation import check_text
 from mailer import send_code
 import seed
+from teams_players import router as team_router
 
 Base.metadata.create_all(bind=engine)
 
@@ -2580,5 +2581,6 @@ from achievements_extra import router as achievements_extra_router
 app.include_router(achievements_extra_router)
 from premium import router as premium_router
 app.include_router(premium_router)
+app.include_router(team_router)
 
 app.mount("/", StaticFiles(directory="static", html=True), name="static")

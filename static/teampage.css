@@ -1,0 +1,21 @@
+.team-header { display: flex; flex-direction: column; align-items: center; padding: 20px; border-bottom: 2px solid var(--border-color, #eee); margin-bottom: 20px; }
+.btn-back { align-self: flex-start; background: transparent; border: 1px solid var(--border-color, #ccc); padding: 8px 16px; border-radius: 8px; cursor: pointer; margin-bottom: 16px; font-size: 14px; min-height: 44px; }
+.btn-back:hover { background: var(--bg-secondary, #f5f5f5); }
+.team-title { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.team-logo-large { width: 80px; height: 80px; object-fit: contain; }
+.team-logo-placeholder { width: 80px; height: 80px; background: var(--bg-secondary, #f0f0f0); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 32px; }
+.team-title h2 { margin: 0; font-size: 24px; text-align: center; }
+.team-stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+.stat-box { background: var(--bg-card, #fff); border: 1px solid var(--border-color, #eee); border-radius: 12px; padding: 16px 8px; text-align: center; }
+.stat-value { font-size: 24px; font-weight: bold; color: var(--accent-color, #6200ea); }
+.stat-label { font-size: 12px; color: var(--text-secondary, #666); margin-top: 4px; }
+.team-section { margin-bottom: 24px; }
+.team-section h3 { font-size: 18px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border-color, #eee); }
+.team-form { display: flex; flex-wrap: wrap; gap: 8px; }
+.team-match-list { display: flex; flex-direction: column; background: var(--bg-card, #fff); border-radius: 12px; border: 1px solid var(--border-color, #eee); overflow: hidden; }
+.team-match-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; transition: background 0.2s; min-height: 44px; cursor: pointer; }
+.team-match-row:hover { background: var(--bg-hover, #f9f9f9); }
+.match-date { font-size: 13px; color: var(--text-secondary, #888); min-width: 80px; }
+.match-teams { flex: 1; text-align: right; font-size: 14px; }
+.match-teams b { margin: 0 8px; color: var(--accent-color, #6200ea); }
+@media (max-width: 600px) { .team-stats-grid { grid-template-columns: repeat(2, 1fr); } .match-teams { font-size: 13px; } }
