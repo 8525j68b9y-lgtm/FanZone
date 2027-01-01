@@ -19,3 +19,5 @@
 .match-teams { flex: 1; text-align: right; font-size: 14px; }
 .match-teams b { margin: 0 8px; color: var(--accent-color, #6200ea); }
 @media (max-width: 600px) { .team-stats-grid { grid-template-columns: repeat(2, 1fr); } .match-teams { font-size: 13px; } }
+.team-name { cursor: pointer; transition: color .15s; }
+.team-name:hover { color: var(--accent-color, #6200ea); text-decoration: underline; }
